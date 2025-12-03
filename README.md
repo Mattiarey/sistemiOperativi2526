@@ -1,0 +1,1 @@
+# sistemiOperativi2526
