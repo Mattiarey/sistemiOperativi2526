@@ -12,3 +12,5 @@ CFLAGS     := -g -Wall -Wextra - Wvla -Wpedantic -Wconversion -O0 -I$(SRC_DIR) -
 
 
 NOME := MERDA
+
+# servono almeno due 'endpoint', quindi almeno due main diversi
