@@ -8,7 +8,7 @@ typedef struct {
     int sim_duration;        
     int n_nano_secs;        
     
-    // Attori
+    // Tizi
     int nof_workers;         
     int nof_users;           
     int n_new_users;         

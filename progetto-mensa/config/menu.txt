@@ -1,0 +1,34 @@
+# Menù esempio derivato dai buonissimi DOC e DUBAI
+# PRIMI
+# - lasagna
+# - fusilli con cime di rapa
+# - aglio olio e peperoncino
+# - riso bianco
+# 
+# SECONDI
+# - spezzatino di maiale
+# - straccetti di pollo con verdure
+# - birbe
+# - fantasia di mare
+# 
+# DOLCE
+# - panna cotta
+# - torta ai pinoli
+# - torta al limone
+# 
+# CAFFE
+
+
+# menu effettivo
+P:lasagna
+P:fusilli con cime di rapa
+P:aglio olio e peperoncino
+P:riso bianco
+S:spezzatino di maiale
+S:straccetti di pollo con verdure
+S:birbe
+S:fantasia di mare
+D:panna cotta
+D:torta ai pinoli
+D:torta al limone
+D:caffe
