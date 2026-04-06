@@ -5,7 +5,8 @@
 Il makefile usando il comando make deve solamente 
 
 ## Cose importanti
-In questo progetto pare molto importante usare le macro
+In questo progetto pare molto importante usare le macro.
+Trovo che in vista dell'esame sia importante capire esattamente cosa fa ogni parametro di funzioni tipo shmget, shmat: in se per se non sono strani, però hanno macro particolari.
 
 ### Macro usate
 - In generale: esiste la macro *ErrExit("str")* che crea un errore usando stderr e errno
