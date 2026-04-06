@@ -32,6 +32,7 @@ int main(int argc, char *argv[])
     // creazione risorse IPC
     printf("[RESPONSABILE] Creazione risorse IPC in corso\n");
     MemoriaCondivisa* mem = shared_memory_init(&configurino);
+    int sem_id = semafori_init(&configurino);
     // creare i processi figli
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
     // tanti operatore e operatore_cassa come NOF_WORKERS
@@ -78,6 +79,7 @@ int main(int argc, char *argv[])
     // Pulizia risorse IPC
     printf("[RESPONSABILE] Inizio pulizia risorse IPC\n");
     shared_memory_del(mem);
+    semafori_del(sem_id);
     // WIP
     return EXIT_SUCCESS;
 }

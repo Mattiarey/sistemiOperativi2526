@@ -40,6 +40,6 @@ $(BIN_DIR)/responsabile_mensa: $(OBJS)
 
 
 clean:
-	rm -rf $(BUILD_DIR) $(BIN_DIR)
+	rm -rf $(BUILD_DIR)/* $(BIN_DIR)/*
 
 .PHONY: all clean 

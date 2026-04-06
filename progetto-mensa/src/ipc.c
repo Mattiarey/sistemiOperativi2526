@@ -52,3 +52,73 @@ void shared_memory_del(MemoriaCondivisa* mem){
     else 
         printf("[IPC] Memoria condivisa deallocata con successo \n");
 }
+
+int semafori_init(Configurazione *config){
+    int sem_id = semget(IPC_PRIVATE, NUM_SEMAFORI, IPC_CREAT | 0666);
+    if(sem_id == -1)
+        ErrExit("Errore semget per i semafori");
+    
+    union semun arg;
+
+    // init semaforo sync a 0
+    arg.val = 0;
+    if(semctl(sem_id, SEM_SYNC, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_SYNC");
+    
+    // init mutex
+    arg.val = 1;
+    if(semctl(sem_id, SEM_MUTEX_SHM, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_MUTEX_SHM");
+
+    // init stazioni 
+    // dovrei mettere ErrExit pure qui ma si vedrà dopo
+    arg.val = config->nof_wk_seats_primi;
+    semctl(sem_id, SEM_STAZ_PRIMI, SETVAL, arg);
+
+    arg.val = config->nof_wk_seats_secondi;
+    semctl(sem_id, SEM_STAZ_SECONDI, SETVAL, arg);
+
+    arg.val = config->nof_wk_seats_coffee;
+    semctl(sem_id, SEM_STAZ_CAFFE, SETVAL, arg);
+
+    arg.val = config->nof_wk_seats_cassa;
+    semctl(sem_id, SEM_STAZ_CASSA, SETVAL, arg);
+
+    // init posti a sedere
+    arg.val = config->nof_table_seats;
+    semctl(sem_id, SEM_TAVOLI, SETVAL, arg);
+
+
+    printf("[IPC] Semafori inizializzati con successo. (ID: %d)\n", sem_id);
+    return sem_id;
+}
+
+void semafori_del(int sem_id) {
+    if (semctl(sem_id, 0, IPC_RMID) == -1) {
+        perror("Errore rimozione semafori");
+    } else {
+        printf("[IPC] Semafori deallocati con successo.\n");
+    }
+}
+
+// come dalla teoria, tenta di prendere un posto da quelli disponibili
+void sem_wait(int sem_id, int sem_num){
+    struct sembuf sops;
+    sops.sem_num = (unsigned short)sem_num;
+    sops.sem_op = -1;
+    sops.sem_flg = 0;
+
+    if(semop(sem_id, &sops, 1) == -1)
+        perror("Errore sem_wait");
+}
+
+// come dalla teoria, ritorna un posto
+void sem_signal(int sem_id, int sem_num){
+    struct sembuf sops;
+    sops.sem_num = (unsigned short)sem_num;
+    sops.sem_op = 1;
+    sops.sem_flg = 0;
+
+    if(semop(sem_id, &sops, 1) == -1)
+        perror("Errore sem_signal");
+}
