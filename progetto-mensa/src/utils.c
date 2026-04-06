@@ -44,7 +44,7 @@ void leggi_config(const char *nome, Configurazione *config)
                     if(mappa[i].tipo == TYPE_INT)
                         *((int *)mappa[i].indirizzo_variabile) = atoi(valore);
                     else if (mappa[i].tipo == TYPE_FLOAT)
-                        *((float *)mappa[i].indirizzo_variabile) = atof(valore);
+                        *((float *)mappa[i].indirizzo_variabile) = (float)atof(valore);
 
                     trovato = true;
                     break;
