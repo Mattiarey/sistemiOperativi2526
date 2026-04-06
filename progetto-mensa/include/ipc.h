@@ -2,6 +2,7 @@
 #define IPC_H
 
 #include "types.h"
+#include "config.h"
 
 // message queue
 typedef struct
@@ -37,5 +38,12 @@ typedef struct
     int giorno_in_corso; 
     int sim_attiva;
 } MemoriaCondivisa;
+
+
+
+MemoriaCondivisa* shared_memory_init(Configurazione* config);
+
+void shared_memory_del(MemoriaCondivisa* mem);
+
 
 #endif

@@ -6,7 +6,7 @@
 #include "../include/utils.h"
 #include "../include/types.h"
 
-#define NUM_PARAMETRI_MAPPA 6
+//#define NUM_PARAMETRI_MAPPA 6
 
 void leggi_config(const char *nome, Configurazione *config)
 {
@@ -18,13 +18,47 @@ void leggi_config(const char *nome, Configurazione *config)
     }
     // creare lookup table per associare velocemente i dati alla struct
 
+    // Lookup table completa associata ai campi del file config
     MappaConfig mappa[] = {
+        // --- Tempi e Durata ---
         {"SIM_DURATION", &config->sim_duration, TYPE_INT},
         {"N_NANO_SECS", &config->n_nano_secs, TYPE_INT},
+        
+        // --- Attori ---
         {"NOF_WORKERS", &config->nof_workers, TYPE_INT},
         {"NOF_USERS", &config->nof_users, TYPE_INT},
+        {"N_NEW_USERS", &config->n_new_users, TYPE_INT}, // [cite: 152]
+        {"MAX_USERS_PER_GROUP", &config->max_users_per_group, TYPE_INT}, // [cite: 180]
+        
+        // --- Tempi Medi di Servizio ---
+        {"AVG_SRVC_PRIMI", &config->avg_srvc_primi, TYPE_INT},
+        {"AVG_SRVC_MAIN_COURSE", &config->avg_srvc_main_course, TYPE_INT},
+        {"AVG_SRVC_COFFEE", &config->avg_srvc_coffee, TYPE_INT},
+        {"AVG_SRVC_CASSA", &config->avg_srvc_cassa, TYPE_INT},
+        
+        // --- Postazioni per Stazione ---
+        {"NOF_WK_SEATS_PRIMI", &config->nof_wk_seats_primi, TYPE_INT},
+        {"NOF_WK_SEATS_SECONDI", &config->nof_wk_seats_secondi, TYPE_INT},
+        {"NOF_WK_SEATS_COFFEE", &config->nof_wk_seats_coffee, TYPE_INT},
+        {"NOF_WK_SEATS_CASSA", &config->nof_wk_seats_cassa, TYPE_INT},
+        
+        // --- Logistica Tavoli e Cibo ---
+        {"NOF_TABLE_SEATS", &config->nof_table_seats, TYPE_INT},
+        {"MAX_PORZIONI_PRIMI", &config->max_porzioni_primi, TYPE_INT},
+        {"MAX_PORZIONI_SECONDI", &config->max_porzioni_secondi, TYPE_INT},
+        {"AVG_REFILL_PRIMI", &config->avg_refill_primi, TYPE_INT},
+        {"AVG_REFILL_SECONDI", &config->avg_refill_secondi, TYPE_INT},
+        {"AVG_REFILL_TIME", &config->avg_refill_time, TYPE_INT}, // [cite: 182]
+        
+        // --- Costi ---
         {"PRICE_PRIMI", &config->price_primi, TYPE_FLOAT},
         {"PRICE_SECONDI", &config->price_secondi, TYPE_FLOAT},
+        {"PRICE_COFFEE", &config->price_coffee, TYPE_FLOAT},
+        
+        // --- Comportamento e Terminazione ---
+        {"NOF_PAUSE", &config->nof_pause, TYPE_INT},
+        {"STOP_DURATION", &config->stop_duration, TYPE_INT}, // [cite: 151]
+        {"OVERLOAD_THRESHOLD", &config->overload_threshold, TYPE_INT}
     };
 
     char riga[256], chiave[128], valore[128];
@@ -37,7 +71,9 @@ void leggi_config(const char *nome, Configurazione *config)
         if(sscanf(riga, "%127[^=]=%127[^\n]", chiave, valore) == 2){
             bool trovato = false;
 
-            for (size_t i = 0; i < NUM_PARAMETRI_MAPPA; i++)
+
+            size_t num_parametri = sizeof(mappa) / sizeof(mappa[0]);
+            for (size_t i = 0; i < num_parametri; i++)
             {
                 if(strcmp(chiave, mappa[i].chiave) == 0){
 

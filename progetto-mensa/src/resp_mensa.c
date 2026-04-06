@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
 
     // creazione risorse IPC
     printf("[RESPONSABILE] Creazione risorse IPC in corso\n");
-
+    MemoriaCondivisa* mem = shared_memory_init(&configurino);
     // creare i processi figli
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
     // tanti operatore e operatore_cassa come NOF_WORKERS
@@ -49,7 +49,7 @@ int main(int argc, char *argv[])
     // inizializzazione cassieri - operatori - utenti (serve un check)(semaforo)
 
     // start simulazione
-    printf("[RESPONSABILE] Tutti i processi pronti. Avvio simulazione!\n");
+    printf("[RESPONSABILE] Tutti i processi pronti. Avvio simulazione\n");
     // SIM_DURATION giorni - ogni minuto della simulazione sono N_NANO_SECS nanosecondi IRL
     // stampa statistiche giornaliere
     for (int giorno = 1; giorno <= configurino.sim_duration; giorno++) {
@@ -70,10 +70,14 @@ int main(int argc, char *argv[])
 
 
     // terminazione
+    printf("[RESPONSABILE] Giorni finiti, fine simulazione\n");
     // WIP
     // stampe statistiche finali
+    printf("[RESPONSABILE] Inizio stampa statistiche finali\n");
     // WIP
     // Pulizia risorse IPC
+    printf("[RESPONSABILE] Inizio pulizia risorse IPC\n");
+    shared_memory_del(mem);
     // WIP
     return EXIT_SUCCESS;
 }
