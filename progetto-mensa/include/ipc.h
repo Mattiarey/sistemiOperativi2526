@@ -1,20 +1,27 @@
 #ifndef IPC_H
 #define IPC_H
 
+#include <sys/msg.h>
 #include <sys/sem.h>
 #include "types.h"
 #include "config.h"
 
 // message queue
+#define MSGQUEUE_REQUEST_TYPE 1L
+#define MSGQUEUE_RESPONSE_TYPE(pid) ((long)(pid))
+#define MSGQUEUE_DATA_SIZE (sizeof(MsgCassa) - sizeof(long))
+
 typedef struct
 {
     long mtype;
     pid_t pid_utente;
+    int id_gruppo;
     int num_primi;
     int num_secondi;
     int num_caffe;
     TipoUtente tipo_ticket;
-    int id_gruppo;
+    float totale;
+    int esito;
 } MsgCassa;
 
 // shared memory
@@ -73,6 +80,14 @@ union semun
 MemoriaCondivisa *shared_memory_init(Configurazione *config);
 
 void shared_memory_del(MemoriaCondivisa *mem);
+
+int msgqueue_init(void);
+
+void msgqueue_del(int msg_id);
+
+void msgqueue_send(int msg_id, const MsgCassa *msg);
+
+void msgqueue_recv(int msg_id, MsgCassa *msg, long mtype);
 
 int semafori_init(Configurazione *config);
 

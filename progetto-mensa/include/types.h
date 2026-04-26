@@ -2,6 +2,7 @@
 #define TYPES_H
 
 // non viene usato direttamente in questo header, però è un tipo, quindi credo che calzi
+#include <stdio.h>
 #include <sys/types.h>
 
 #include <stdlib.h>

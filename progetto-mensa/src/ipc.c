@@ -1,10 +1,25 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/msg.h>
 #include <sys/shm.h>
 #include "../include/ipc.h"
 #include "../include/types.h"
 
 static int shared_memory_id = -1;
+static int msgqueue_id = -1;
+
+static void semop_checked(int sem_id, struct sembuf *sops)
+{
+    while (semop(sem_id, sops, 1) == -1)
+    {
+        if (errno == EINTR)
+        {
+            continue;
+        }
+        perror("Errore semop");
+        break;
+    }
+}
 
 MemoriaCondivisa* shared_memory_init(Configurazione* config){
 
@@ -53,6 +68,51 @@ void shared_memory_del(MemoriaCondivisa* mem){
         printf("[IPC] Memoria condivisa deallocata con successo \n");
 }
 
+int msgqueue_init(void)
+{
+    msgqueue_id = msgget(IPC_PRIVATE, IPC_CREAT | 0666);
+    if (msgqueue_id == -1)
+    {
+        ErrExit("Errore msgget per la message queue");
+    }
+
+    printf("[IPC] Message queue inizializzata con successo (ID: %d)\n", msgqueue_id);
+    return msgqueue_id;
+}
+
+void msgqueue_del(int msg_id)
+{
+    if (msg_id == -1)
+    {
+        return;
+    }
+
+    if (msgctl(msg_id, IPC_RMID, NULL) == -1)
+    {
+        perror("Errore rimozione message queue");
+    }
+    else
+    {
+        printf("[IPC] Message queue deallocata con successo.\n");
+    }
+}
+
+void msgqueue_send(int msg_id, const MsgCassa *msg)
+{
+    if (msgsnd(msg_id, msg, MSGQUEUE_DATA_SIZE, 0) == -1)
+    {
+        ErrExit("Errore msgsnd sulla message queue");
+    }
+}
+
+void msgqueue_recv(int msg_id, MsgCassa *msg, long mtype)
+{
+    if (msgrcv(msg_id, msg, MSGQUEUE_DATA_SIZE, mtype, 0) == -1)
+    {
+        ErrExit("Errore msgrcv sulla message queue");
+    }
+}
+
 int semafori_init(Configurazione *config){
     int sem_id = semget(IPC_PRIVATE, NUM_SEMAFORI, IPC_CREAT | 0666);
     if(sem_id == -1)
@@ -71,22 +131,26 @@ int semafori_init(Configurazione *config){
         ErrExit("Errore init SEM_MUTEX_SHM");
 
     // init stazioni 
-    // dovrei mettere ErrExit pure qui ma si vedrà dopo
     arg.val = config->nof_wk_seats_primi;
-    semctl(sem_id, SEM_STAZ_PRIMI, SETVAL, arg);
+    if(semctl(sem_id, SEM_STAZ_PRIMI, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_STAZ_PRIMI");
 
     arg.val = config->nof_wk_seats_secondi;
-    semctl(sem_id, SEM_STAZ_SECONDI, SETVAL, arg);
+    if(semctl(sem_id, SEM_STAZ_SECONDI, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_STAZ_SECONDI");
 
     arg.val = config->nof_wk_seats_coffee;
-    semctl(sem_id, SEM_STAZ_CAFFE, SETVAL, arg);
+    if(semctl(sem_id, SEM_STAZ_CAFFE, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_STAZ_CAFFE");
 
     arg.val = config->nof_wk_seats_cassa;
-    semctl(sem_id, SEM_STAZ_CASSA, SETVAL, arg);
+    if(semctl(sem_id, SEM_STAZ_CASSA, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_STAZ_CASSA");
 
     // init posti a sedere
     arg.val = config->nof_table_seats;
-    semctl(sem_id, SEM_TAVOLI, SETVAL, arg);
+    if(semctl(sem_id, SEM_TAVOLI, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_TAVOLI");
 
 
     printf("[IPC] Semafori inizializzati con successo. (ID: %d)\n", sem_id);
@@ -108,8 +172,7 @@ void sem_wait(int sem_id, int sem_num){
     sops.sem_op = -1;
     sops.sem_flg = 0;
 
-    if(semop(sem_id, &sops, 1) == -1)
-        perror("Errore sem_wait");
+    semop_checked(sem_id, &sops);
 }
 
 // come dalla teoria, ritorna un posto
@@ -119,6 +182,5 @@ void sem_signal(int sem_id, int sem_num){
     sops.sem_op = 1;
     sops.sem_flg = 0;
 
-    if(semop(sem_id, &sops, 1) == -1)
-        perror("Errore sem_signal");
+    semop_checked(sem_id, &sops);
 }

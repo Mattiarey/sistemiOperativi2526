@@ -20,6 +20,7 @@ int main(int argc, char *argv[])
         nomeConfig = argv[1];
     } else if (argc > 2) {
         // probabilmente passando il file config in questo modo ci saranno problemi con il path
+        // funziona solamente se usi il path completo, non quello relativo
         fprintf(stderr, "Uso: %s [file_configurazione.conf]\n", argv[0]);
         return EXIT_FAILURE;
     }
@@ -33,6 +34,7 @@ int main(int argc, char *argv[])
     printf("[RESPONSABILE] Creazione risorse IPC in corso\n");
     MemoriaCondivisa* mem = shared_memory_init(&configurino);
     int sem_id = semafori_init(&configurino);
+    int msg_id = msgqueue_init();
     // creare i processi figli
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
     // tanti operatore e operatore_cassa come NOF_WORKERS
@@ -78,6 +80,7 @@ int main(int argc, char *argv[])
     // WIP
     // Pulizia risorse IPC
     printf("[RESPONSABILE] Inizio pulizia risorse IPC\n");
+    msgqueue_del(msg_id);
     shared_memory_del(mem);
     semafori_del(sem_id);
     // WIP
