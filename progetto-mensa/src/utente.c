@@ -33,9 +33,19 @@ int main(int argc, char *argv[])
 
     printf("[UTENTE %d] Entrato in mensa.\n", getpid());
 
+    //Definizione TICKET utente
+    int tipo_ticket = rand() % 100;
+    if (tipo_ticket <= 79)
+        tipo_ticket = UTENTE_W_TICKET;
+    else
+        tipo_ticket = UTENTE_WO_TICKET;
+
+    
+
     // 3. Scelta del menu (Per ora casuale, poi leggerai da menu.txt)
     int vuole_primo = rand() % 2;   // 0 o 1
     int vuole_secondo = rand() % 2; // 0 o 1
+    int vuole_caffe = rand() % 2; // 0 o 1
     // La consegna dice "almeno un primo, un secondo ed eventualmente il dolce-caffe"
     if (!vuole_primo && !vuole_secondo)
         vuole_primo = 1; // Assicuriamoci che prenda almeno qualcosa
@@ -98,6 +108,25 @@ int main(int argc, char *argv[])
         }
     }
 
+    if(vuole_caffe)
+    {
+        sem_wait(sem_id, SEM_STAZ_CAFFE);
+        printf("[UTENTE %d] Sta prendendo il CAFFE'...\n", getpid());
+        usleep(100000); // Finge di impiegarci del tempo
+        piatti_presi++;
+        sem_signal(sem_id, SEM_STAZ_CAFFE);
+    }
+    
+    // Caso ESAURIMENTO SCORTE
+    if(piatti_presi == 0)
+    {
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        mem->utenti_non_serviti_tot++;
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+        shmdt(mem);
+        return EXIT_FAILURE;
+    }
+
     // 6. Coda alla CASSA
     sem_wait(sem_id, SEM_STAZ_CASSA);
     printf("[UTENTE %d] È in cassa a pagare per %d piatti...\n", getpid(), piatti_presi);
@@ -108,9 +137,9 @@ int main(int argc, char *argv[])
     msg_da_inviare.pid_utente = getpid();
     msg_da_inviare.num_primi = vuole_primo;
     msg_da_inviare.num_secondi = vuole_secondo;
-    msg_da_inviare.num_caffe = 0; // Per ora niente caffè AAAAA
+    msg_da_inviare.num_caffe = vuole_caffe;
     msg_da_inviare.id_gruppo = 0;
-    msg_da_inviare.tipo_ticket = UTENTE_WO_TICKET;
+    msg_da_inviare.tipo_ticket = tipo_ticket;
     msgqueue_send(msg_id, &msg_da_inviare);
 
     //In attesa della ricevuta
