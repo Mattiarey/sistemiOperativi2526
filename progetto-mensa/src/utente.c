@@ -19,6 +19,7 @@ int main(int argc, char *argv[])
     // Leggiamo gli ID di memoria condivisa e semafori
     int shm_id = atoi(argv[1]);
     int sem_id = atoi(argv[2]);
+    int msg_id = atoi(argv[3]);
 
     // 2. Attach alla memoria condivisa creata dal responsabile
     MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(shm_id, NULL, 0);
@@ -44,28 +45,78 @@ int main(int argc, char *argv[])
     // 4. Coda per i PRIMI
     if (vuole_primo)
     {
-        // sem_wait decrementa i posti disponibili al bancone
+        // Decrementa i posti disponibili al bancone
         sem_wait(sem_id, SEM_STAZ_PRIMI);
-        printf("[UTENTE %d] Sta prendendo il PRIMO...\n", getpid());
-        usleep(100000); // Finge di impiegarci del tempo
-        piatti_presi++;
-        // sem_signal libera il posto al bancone
-        sem_signal(sem_id, SEM_STAZ_PRIMI);
+        //Occupiamo la SHM per operare sulle porzioni primi
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+
+        //Controlliamo che ci siano ancora porzioni disponibili
+        if(mem->porzioni_primi_rimanenti > 0)
+        {
+            mem->porzioni_primi_rimanenti--;
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+            printf("[UTENTE %d] Sta prendendo il PRIMO...\n", getpid());
+            usleep(100000); // Finge di impiegarci del tempo
+            piatti_presi++;
+            //Porzione presa pk disponibile, liberiamo il posto al bancone
+            sem_signal(sem_id, SEM_STAZ_PRIMI);
+        }
+        else
+        {
+            //Porzioni finite, liberiamo posto al bancone e la SHM
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+            sem_signal(sem_id, SEM_STAZ_PRIMI);
+            printf("[UTENTE %d] Porzioni esaurite per il PRIMO ... \n", getpid());
+        }
     }
 
     // 5. Coda per i SECONDI
     if (vuole_secondo)
     {
+        // Decrementa i posti disponibili al bancone
         sem_wait(sem_id, SEM_STAZ_SECONDI);
-        printf("[UTENTE %d] Sta prendendo il SECONDO...\n", getpid());
-        usleep(100000);
-        piatti_presi++;
-        sem_signal(sem_id, SEM_STAZ_SECONDI);
+        //Occupiamo la SHM per operare sulle porzioni secondi
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+
+        //Controlliamo che ci siano ancora porzioni disponibili
+        if(mem->porzioni_secondi_rimanenti > 0)
+        {
+            mem->porzioni_secondi_rimanenti--;
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+            printf("[UTENTE %d] Sta prendendo il SECONDO...\n", getpid());
+            usleep(100000); // Finge di impiegarci del tempo
+            piatti_presi++;
+            //Porzione presa pk disponibile, liberiamo il posto al bancone
+            sem_signal(sem_id, SEM_STAZ_SECONDI);
+        }
+        else
+        {
+            //Porzioni finite, liberiamo posto al bancone e la SHM
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+            sem_signal(sem_id, SEM_STAZ_SECONDI);
+            printf("[UTENTE %d] Porzioni esaurite per il SECONDO ... \n", getpid());
+        }
     }
 
     // 6. Coda alla CASSA
     sem_wait(sem_id, SEM_STAZ_CASSA);
     printf("[UTENTE %d] È in cassa a pagare per %d piatti...\n", getpid(), piatti_presi);
+
+    //Implementazione comunucazione con operatore cassa tramite coda di messaggi
+    MsgCassa msg_da_inviare;
+    msg_da_inviare.mtype = MSGQUEUE_REQUEST_TYPE;
+    msg_da_inviare.pid_utente = getpid();
+    msg_da_inviare.num_primi = vuole_primo;
+    msg_da_inviare.num_secondi = vuole_secondo;
+    msg_da_inviare.num_caffe = 0; // Per ora niente caffè AAAAA
+    msg_da_inviare.id_gruppo = 0;
+    msg_da_inviare.tipo_ticket = UTENTE_WO_TICKET;
+    msgqueue_send(msg_id, &msg_da_inviare);
+
+    //In attesa della ricevuta
+    MsgCassa ricevuta;
+    msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);
+
     usleep(100000); // Simuliamo il pagamento
     sem_signal(sem_id, SEM_STAZ_CASSA);
 
@@ -81,5 +132,6 @@ int main(int argc, char *argv[])
 
     // 8. Detach dalla memoria condivisa e fine
     shmdt(mem);
+
     return EXIT_SUCCESS;
 }
