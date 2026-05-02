@@ -11,6 +11,11 @@
 #define MSGQUEUE_RESPONSE_TYPE(pid) ((long)(pid))
 #define MSGQUEUE_DATA_SIZE (sizeof(MsgCassa) - sizeof(long))
 
+#define SEM_GRUPPI_START NUM_SEMAFORI
+#define MSG_READY_TYPE 99L
+
+#define MAX_GRUPPI 100
+
 typedef struct
 {
     long mtype;
@@ -45,7 +50,17 @@ typedef struct
     // Segnali di stato
     int giorno_in_corso;
     int sim_attiva;
+
+    int componenti_gruppo[MAX_GRUPPI];
+    int arrivati_in_cassa[MAX_GRUPPI];
 } MemoriaCondivisa;
+
+typedef struct
+{
+    long mtype;
+    pid_t pid_mittente;
+} MsgReady;
+
 
 typedef enum
 {

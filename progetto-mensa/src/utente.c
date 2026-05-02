@@ -10,7 +10,7 @@
 int main(int argc, char *argv[])
 {
     // 1. Controllo degli argomenti passati dalla execve
-    if (argc < 3)
+    if (argc < 5)
     {
         fprintf(stderr, "Uso: %s <shm_id> <sem_id>\n", argv[0]);
         exit(EXIT_FAILURE);
@@ -20,6 +20,7 @@ int main(int argc, char *argv[])
     int shm_id = atoi(argv[1]);
     int sem_id = atoi(argv[2]);
     int msg_id = atoi(argv[3]);
+    int id_gruppo = atoi(argv[4]);
 
     // 2. Attach alla memoria condivisa creata dal responsabile
     MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(shm_id, NULL, 0);
@@ -122,9 +123,41 @@ int main(int argc, char *argv[])
     {
         sem_wait(sem_id, SEM_MUTEX_SHM);
         mem->utenti_non_serviti_tot++;
+        mem->componenti_gruppo[id_gruppo]--;
+
+        if(mem->arrivati_in_cassa[id_gruppo] == mem->componenti_gruppo[id_gruppo])
+        {
+            for(int i = 0; i < mem->componenti_gruppo[id_gruppo]; i++)
+            {
+                sem_signal(sem_id, SEM_GRUPPI_START + id_gruppo);
+            }
+        }
+
         sem_signal(sem_id, SEM_MUTEX_SHM);
         shmdt(mem);
         return EXIT_FAILURE;
+    }
+
+    // Controlllo componenti gruppo
+    sem_wait(sem_id, SEM_MUTEX_SHM);
+    mem->arrivati_in_cassa[id_gruppo]++;
+
+    if(mem->componenti_gruppo[id_gruppo] > mem->arrivati_in_cassa[id_gruppo])
+    {
+        //Non sono l'ultimo, metto in attesa il semaforo del gruppo in attesa dell'ultimo componente
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+        sem_wait(sem_id, SEM_GRUPPI_START + id_gruppo);
+    }
+    else
+    {
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+        
+        //Sono l'ulitmo, libero tutti i componenti del gruppo (tranne me pk non mi sono mai messo in wait)
+        for(int i = 0; i < mem->componenti_gruppo[id_gruppo] - 1; i++)
+        {
+            sem_signal(sem_id, SEM_GRUPPI_START + id_gruppo);
+        }
+
     }
 
     // 6. Coda alla CASSA
@@ -138,7 +171,7 @@ int main(int argc, char *argv[])
     msg_da_inviare.num_primi = vuole_primo;
     msg_da_inviare.num_secondi = vuole_secondo;
     msg_da_inviare.num_caffe = vuole_caffe;
-    msg_da_inviare.id_gruppo = 0;
+    msg_da_inviare.id_gruppo = id_gruppo;
     msg_da_inviare.tipo_ticket = tipo_ticket;
     msgqueue_send(msg_id, &msg_da_inviare);
 

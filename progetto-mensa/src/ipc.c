@@ -5,7 +5,7 @@
 #include "../include/ipc.h"
 #include "../include/types.h"
 
-static int shared_memory_id = -1;
+int shared_memory_id = -1;
 static int msgqueue_id = -1;
 
 static void semop_checked(int sem_id, struct sembuf *sops)
@@ -114,7 +114,7 @@ void msgqueue_recv(int msg_id, MsgCassa *msg, long mtype)
 }
 
 int semafori_init(Configurazione *config){
-    int sem_id = semget(IPC_PRIVATE, NUM_SEMAFORI, IPC_CREAT | 0666);
+    int sem_id = semget(IPC_PRIVATE, NUM_SEMAFORI + MAX_GRUPPI, IPC_CREAT | 0666);
     if(sem_id == -1)
         ErrExit("Errore semget per i semafori");
     
@@ -152,9 +152,18 @@ int semafori_init(Configurazione *config){
     if(semctl(sem_id, SEM_TAVOLI, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_TAVOLI");
 
-
+    //Inizializziamo a 0 i semafori dei gruppi
+    arg.val = 0;
+    for (int i = SEM_GRUPPI_START; i < SEM_GRUPPI_START + MAX_GRUPPI; i++)
+    {
+        if(semctl(sem_id, i, SETVAL, arg) == -1)
+            ErrExit("Errore init semafori gruppi");
+    }
+        
     printf("[IPC] Semafori inizializzati con successo. (ID: %d)\n", sem_id);
+    
     return sem_id;
+
 }
 
 void semafori_del(int sem_id) {
