@@ -92,9 +92,9 @@ union semun
 #endif
 };
 
-MemoriaCondivisa *shared_memory_init(Configurazione *config);
+MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out);
 
-void shared_memory_del(MemoriaCondivisa *mem);
+void shared_memory_del(MemoriaCondivisa *mem, int shm_id);
 
 int msgqueue_init(void);
 

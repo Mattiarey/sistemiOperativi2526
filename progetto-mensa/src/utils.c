@@ -1,12 +1,55 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/types.h>
+#include <unistd.h>
 #include <stdbool.h>
 
 #include "../include/utils.h"
 #include "../include/types.h"
 
 //#define NUM_PARAMETRI_MAPPA 6
+
+
+void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice, const char *ruolo)
+{
+    pid_t pid = fork();
+    if (pid == -1)
+    {
+        ErrExit("Errore fork durante lo spawn del processo (funzione spawn)");
+    }
+
+    if (pid == 0)
+    {
+        char shm_buf[32];
+        char sem_buf[32];
+        char msg_buf[32];
+        char idx_buf[32];
+
+        // traduto gli int in "string", siccome gli ergv devono essere stringhe
+        if (snprintf(shm_buf, sizeof(shm_buf), "%d", shm_id) < 0 ||
+            snprintf(sem_buf, sizeof(sem_buf), "%d", sem_id) < 0 ||
+            snprintf(msg_buf, sizeof(msg_buf), "%d", msg_id) < 0 ||
+            snprintf(idx_buf, sizeof(idx_buf), "%d", indice) < 0)
+        {
+            ErrExit("Errore nella conversione degli ID IPC per execve (funzione spawn)");
+        }
+
+        char *const argv_exec[] = {
+            (char *)exec_path,
+            shm_buf,
+            sem_buf,
+            msg_buf,
+            idx_buf,
+            (char *)ruolo,
+            NULL
+        };
+
+        execv(exec_path, argv_exec);
+        ErrExit("Errore execve del worker (funzione spawn)");
+    }
+}
+
 
 void leggi_config(const char *nome, Configurazione *config)
 {

@@ -5,7 +5,7 @@
 #include "../include/ipc.h"
 #include "../include/types.h"
 
-int shared_memory_id = -1;
+static int shared_memory_id = -1;
 static int msgqueue_id = -1;
 
 static void semop_checked(int sem_id, struct sembuf *sops)
@@ -21,12 +21,18 @@ static void semop_checked(int sem_id, struct sembuf *sops)
     }
 }
 
-MemoriaCondivisa* shared_memory_init(Configurazione* config){
+MemoriaCondivisa* shared_memory_init(Configurazione* config, int *shm_id_out){
 
     // memoria visibile ai figli, con permessi di letture e scrittura
     shared_memory_id = shmget(IPC_PRIVATE, sizeof(MemoriaCondivisa), IPC_CREAT | 0666);
     if(shared_memory_id == -1)
         ErrExit("Errorre nella creazione della memoria condivisa (funzione shmget)");
+
+    if (shm_id_out == NULL)
+    {
+        ErrExit("shm_id_out punta ad un valore NULL (funzione shmget)");
+    }
+    *shm_id_out = shared_memory_id;
 
     MemoriaCondivisa* mem = (MemoriaCondivisa*) shmat(shared_memory_id, NULL, 0);
     if(mem == (void*)-1)
@@ -57,12 +63,12 @@ MemoriaCondivisa* shared_memory_init(Configurazione* config){
     return mem;
 }
 
-void shared_memory_del(MemoriaCondivisa* mem){
+void shared_memory_del(MemoriaCondivisa* mem, int shm_id){
     // detach 
     if(shmdt(mem) ==-1)
         perror("Errore shmdt");
     // remove id
-    if(shmctl(shared_memory_id, IPC_RMID, NULL) == -1)
+    if(shmctl(shm_id, IPC_RMID, NULL) == -1)
         perror("Errore shmctl RMID");
     else 
         printf("[IPC] Memoria condivisa deallocata con successo \n");

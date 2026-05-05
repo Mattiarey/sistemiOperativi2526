@@ -32,21 +32,23 @@ int main(int argc, char *argv[])
 
     // creazione risorse IPC
     printf("[RESPONSABILE] Creazione risorse IPC in corso\n");
-    MemoriaCondivisa* mem = shared_memory_init(&configurino);
+    int shm_id = -1;
+    MemoriaCondivisa* mem = shared_memory_init(&configurino, &shm_id);
     int sem_id = semafori_init(&configurino);
     int msg_id = msgqueue_init();
+
+
     // creare i processi figli
+
+    // ci sono numerevoli problemi
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
-    // tanti operatore e operatore_cassa come NOF_WORKERS
-    // tanti utenti come NOF_USERS
-    // le stazioni di distribuzione
     for(int i = 0; i < configurino.nof_workers; i++) {
-        /*
-        pid_t pid = fork();
-        if (pid == 0) {
-            // Esegui operatore.c
-        }
-        */
+        // no way che si spawnino lo stesso numero di operatori e operatori cassa
+        spawn("../bin/operatore", shm_id, sem_id, msg_id, i, "operatore");
+        spawn("../bin/operatore", shm_id, sem_id, msg_id, i, "operatore_cassa");
+    }
+    for(int i = 0; i < configurino.nof_users; i++){
+        spawn("../bin/utente", shm_id, sem_id, msg_id, i, "none");
     }
 
     // inizializzazione cassieri - operatori - utenti (serve un check)(semaforo)
@@ -81,7 +83,7 @@ int main(int argc, char *argv[])
     // Pulizia risorse IPC
     printf("[RESPONSABILE] Inizio pulizia risorse IPC\n");
     msgqueue_del(msg_id);
-    shared_memory_del(mem);
+    shared_memory_del(mem, shm_id);
     semafori_del(sem_id);
     // WIP
     return EXIT_SUCCESS;
