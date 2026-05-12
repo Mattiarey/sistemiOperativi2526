@@ -19,5 +19,14 @@ void prendi_caffe(int sem_id, int* piatti_presi);
 
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem);
 
+/**
+ * @brief Controlla se ci sono tutti i componenti del gruppo per andare in cassa o se li deve aspettare
+ */
+void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo);
+
+/**
+ * @brief Comunica all'operatore di cassa tramite una coda di messaggi ed effettua il pagamento
+ */
+void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi);
 
 #endif

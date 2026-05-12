@@ -68,47 +68,10 @@ int main(int argc, char *argv[])
     }
 
     // Controlllo componenti gruppo
-    sem_wait(sem_id, SEM_MUTEX_SHM);
-    mem->arrivati_in_cassa[id_gruppo]++;
-
-    if (mem->componenti_gruppo[id_gruppo] > mem->arrivati_in_cassa[id_gruppo])
-    {
-        // Non sono l'ultimo, metto in attesa il semaforo del gruppo in attesa dell'ultimo componente
-        sem_signal(sem_id, SEM_MUTEX_SHM);
-        sem_wait(sem_id, SEM_GRUPPI_START + id_gruppo);
-    }
-    else
-    {
-        sem_signal(sem_id, SEM_MUTEX_SHM);
-
-        // Sono l'ulitmo, libero tutti i componenti del gruppo (tranne me pk non mi sono mai messo in wait)
-        for (int i = 0; i < mem->componenti_gruppo[id_gruppo] - 1; i++)
-        {
-            sem_signal(sem_id, SEM_GRUPPI_START + id_gruppo);
-        }
-    }
+    check_componenti_gruppo(sem_id, mem, id_gruppo);
 
     // 6. Coda alla CASSA
-    sem_wait(sem_id, SEM_STAZ_CASSA);
-    printf("[UTENTE %d] È in cassa a pagare per %d piatti...\n", getpid(), piatti_presi);
-
-    // Implementazione comunucazione con operatore cassa tramite coda di messaggi
-    MsgCassa msg_da_inviare;
-    msg_da_inviare.mtype = MSGQUEUE_REQUEST_TYPE;
-    msg_da_inviare.pid_utente = getpid();
-    msg_da_inviare.num_primi = vuole_primo;
-    msg_da_inviare.num_secondi = vuole_secondo;
-    msg_da_inviare.num_caffe = vuole_caffe;
-    msg_da_inviare.id_gruppo = id_gruppo;
-    msg_da_inviare.tipo_ticket = tipo_ticket;
-    msgqueue_send(msg_id, &msg_da_inviare);
-
-    // In attesa della ricevuta
-    MsgCassa ricevuta;
-    msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);
-
-    usleep(100000); // Simuliamo il pagamento
-    sem_signal(sem_id, SEM_STAZ_CASSA);
+    pagamento(msg_id, vuole_primo, vuole_secondo, vuole_caffe, id_gruppo, tipo_ticket, sem_id, piatti_presi);
 
     // 7. Trova un TAVOLO e mangia
     sem_wait(sem_id, SEM_TAVOLI); // Occupa 1 posto a sedere
@@ -180,4 +143,51 @@ void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)
     shmdt(mem);
     printf("SCORTE ESAURITE! \n");
     exit(EXIT_FAILURE);
+}
+
+void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
+{
+    sem_wait(sem_id, SEM_MUTEX_SHM);
+    mem->arrivati_in_cassa[id_gruppo]++;
+
+    if (mem->componenti_gruppo[id_gruppo] > mem->arrivati_in_cassa[id_gruppo])
+    {
+        // Non sono l'ultimo, metto in attesa il semaforo del gruppo in attesa dell'ultimo componente
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+        sem_wait(sem_id, SEM_GRUPPI_START + id_gruppo);
+    }
+    else
+    {
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+
+        // Sono l'ulitmo, libero tutti i componenti del gruppo (tranne me pk non mi sono mai messo in wait)
+        for (int i = 0; i < mem->componenti_gruppo[id_gruppo] - 1; i++)
+        {
+            sem_signal(sem_id, SEM_GRUPPI_START + id_gruppo);
+        }
+    }
+}
+
+void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi)
+{
+    sem_wait(sem_id, SEM_STAZ_CASSA);
+    printf("[UTENTE %d] È in cassa a pagare per %d piatti...\n", getpid(), piatti_presi);
+
+    // Implementazione comunucazione con operatore cassa tramite coda di messaggi
+    MsgCassa msg_da_inviare;
+    msg_da_inviare.mtype = MSGQUEUE_REQUEST_TYPE;
+    msg_da_inviare.pid_utente = getpid();
+    msg_da_inviare.num_primi = vuole_primo;
+    msg_da_inviare.num_secondi = vuole_secondo;
+    msg_da_inviare.num_caffe = vuole_caffe;
+    msg_da_inviare.id_gruppo = id_gruppo;
+    msg_da_inviare.tipo_ticket = tipo_ticket;
+    msgqueue_send(msg_id, &msg_da_inviare);
+
+    // In attesa della ricevuta
+    MsgCassa ricevuta;
+    msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);
+
+    usleep(100000); // Simuliamo il pagamento
+    sem_signal(sem_id, SEM_STAZ_CASSA);
 }
