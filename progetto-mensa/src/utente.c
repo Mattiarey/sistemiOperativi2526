@@ -28,19 +28,13 @@ int main(int argc, char *argv[])
     printf("[UTENTE %d] Entrato in mensa.\n", getpid());
 
     // Definizione TICKET utente
-    int tipo_ticket = rand() % 100;
-    if (tipo_ticket <= 79)
-        tipo_ticket = UTENTE_W_TICKET;
-    else
-        tipo_ticket = UTENTE_WO_TICKET;
+    int tipo_ticket = assegna_ticket();
 
-    // 3. Scelta del menu (Per ora casuale, poi leggerai da menu.txt)
-    int vuole_primo = rand() % 2;   // 0 o 1
-    int vuole_secondo = rand() % 2; // 0 o 1
-    int vuole_caffe = rand() % 2;   // 0 o 1
-    // La consegna dice "almeno un primo, un secondo ed eventualmente il dolce-caffe"
-    if (!vuole_primo && !vuole_secondo)
-        vuole_primo = 1; // Assicuriamoci che prenda almeno qualcosa
+    // 3. Scelta del menu, per ora così, poi menu.txt
+    int vuole_primo = 1;
+    int vuole_secondo = 1;
+    int vuole_dolce_caffe = rand() % 2;   // 0 o 1
+
 
     int piatti_presi = 0;
 
@@ -56,7 +50,7 @@ int main(int argc, char *argv[])
         prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, &mem->porzioni_secondi_rimanenti, "SECONDO");
     }
 
-    if (vuole_caffe)
+    if (vuole_dolce_caffe)
     {
         prendi_caffe(sem_id, &piatti_presi);
     }
@@ -71,17 +65,10 @@ int main(int argc, char *argv[])
     check_componenti_gruppo(sem_id, mem, id_gruppo);
 
     // 6. Coda alla CASSA
-    pagamento(msg_id, vuole_primo, vuole_secondo, vuole_caffe, id_gruppo, tipo_ticket, sem_id, piatti_presi);
+    pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, id_gruppo, tipo_ticket, sem_id, piatti_presi);
 
     // 7. Trova un TAVOLO e mangia
-    sem_wait(sem_id, SEM_TAVOLI); // Occupa 1 posto a sedere
-    printf("[UTENTE %d] Si è seduto a mangiare!\n", getpid());
-
-    // Mangia per un tempo proporzionale ai piatti (100ms a piatto in questa simulazione)
-    usleep((unsigned int)(100000 * piatti_presi));
-
-    printf("[UTENTE %d] Ha finito. Libera il tavolo e va via.\n", getpid());
-    sem_signal(sem_id, SEM_TAVOLI); // Libera il posto a sedere
+    consumazione(sem_id, &piatti_presi);
 
     // 8. Detach dalla memoria condivisa e fine
     shmdt(mem);
@@ -190,4 +177,27 @@ void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, 
 
     usleep(100000); // Simuliamo il pagamento
     sem_signal(sem_id, SEM_STAZ_CASSA);
+}
+
+void consumazione(int sem_id, int *piatti_presi)
+{
+    sem_wait(sem_id, SEM_TAVOLI); // Occupa 1 posto a sedere
+    printf("[UTENTE %d] Si è seduto a mangiare!\n", getpid());
+
+    // Mangia per un tempo proporzionale ai piatti (100ms a piatto in questa simulazione)
+    usleep((unsigned int)(100000 * (*piatti_presi)));
+
+    printf("[UTENTE %d] Ha finito. Libera il tavolo e va via.\n", getpid());
+    sem_signal(sem_id, SEM_TAVOLI); // Libera il posto a sedere
+}
+
+int assegna_ticket()
+{
+    int tipo_ticket = rand() % 100;
+    if (tipo_ticket <= 79)
+        tipo_ticket = UTENTE_W_TICKET;
+    else
+        tipo_ticket = UTENTE_WO_TICKET;
+
+    return tipo_ticket;
 }

@@ -29,4 +29,15 @@ void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo);
  */
 void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi);
 
+/**
+ * @brief Trova un tavolo e consuma il pasto
+ */
+void consumazione(int sem_id, int *piatti_presi);
+
+/**
+ * @brief Assegna il ticket con 80% di probabilità
+ */
+int assegna_ticket();
+
+
 #endif
