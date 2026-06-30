@@ -13,3 +13,36 @@ Ricordarsi che cambia tra usare la macro ErrExit, perror e un altro che mi sono 
 - In generale: esiste la macro *ErrExit("str")* che crea un errore usando stderr e errno
 
 - Nel file utils.c: esiste una macro per definire quanti elementi ha la mappa (ricordarsi di modificarla in caso si dovesse aggiungere un altro elemento)
+
+
+
+## Lavoro Svolto (Infrastruttura di Base)
+
+* **Configurazione Dinamica:** È stata implementata con successo la lettura dei parametri a tempo di esecuzione tramite un file di configurazione `config_timeout.conf`.
+* **Gestione IPC:** Le risorse fondamentali sono state strutturate correttamente. Il progetto utilizza memoria condivisa, semafori e code di messaggi per il coordinamento.
+* **Modularità e Creazione Processi:** Il codice è stato suddiviso in moduli distinti. Il responsabile mensa genera i processi figli avvalendosi della famiglia di chiamate di sistema `execve`.
+* **Sincronizzazione Ottimizzata:** Sono state scritte funzioni wrapper per le operazioni sui semafori, prevenendo esplicitamente l'attesa attiva.
+
+## Mappa delle Attività Rimanenti (To-Do List)
+
+### 1. Processi Operatore e Cassiere (`operatore.c`)
+* Implementare la competizione degli operatori all'inizio del turno per l'assegnazione alle postazioni.
+* Applicare i tempi di servizio casuali basati sui parametri medi (`AVG_SRVC_PRIMI`, `AVG_SRVC_MAIN_COURSE`, `AVG_SRVC_COFFEE`, `AVG_SRVC_CASSA`).
+* Gestire le pause degli operatori, assicurando che nessuna stazione rimanga completamente sguarnita e limitando le interruzioni al parametro `NOF_PAUSE`.
+* Codificare la logica di ricezione messaggi e calcolo dei pagamenti per il processo cassiere.
+
+### 2. Processo Responsabile Mensa (`resp_mensa.c`)
+* **Correzione Avvio:** Revisionare il ciclo di generazione dei worker per assegnare il corretto totale di processi (`NOF_WORKERS`) alle mansioni appropriate.
+* **Rifornimento Mensa:** Aggiungere la logica di inizializzazione e di "refill" periodico delle porzioni per le stazioni dei primi e dei secondi piatti.
+* **Condizioni di Terminazione:** Implementare la chiusura della simulazione per raggiungimento del timeout (`SIM_DURATION`) oppure per sovraccarico della struttura (`OVERLOAD_THRESHOLD`).
+* **Statistiche e Pulizia:** Aggregare e stampare a schermo le statistiche a fine giornata e a fine simulazione. Assicurare la rigorosa deallocazione delle risorse IPC.
+
+### 3. Processo Utente (`utente.c`)
+* Integrare la lettura e il parsing del file di testo `menu.txt` per determinare i piatti da ordinare.
+* Correggere la gestione dell'esaurimento scorte: l'utente non deve terminare bruscamente, ma deve tentare di selezionare un'alternativa della medesima categoria (primi o secondi).
+
+### 4. Estensioni per la Versione Completa (Opzionali)
+* Distinguere logicamente gli utenti forniti di ticket (che hanno diritto a sconti e seguono una coda prioritaria) dagli utenti sprovvisti di ticket.
+* Sviluppare un processo lanciabile da riga di comando per indurre un malfunzionamento alla cassa (`communication_disorder`).
+* Permettere l'inserimento dinamico di `N_NEW_USERS` utenti durante la simulazione.
+* Salvare sistematicamente l'output delle statistiche in un file in formato `.csv`.
