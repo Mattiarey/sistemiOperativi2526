@@ -136,3 +136,64 @@ void leggi_config(const char *nome, Configurazione *config)
     }
     fclose(file);
 }
+
+
+void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
+
+    if (config->nof_workers < 4) {
+        fprintf(stderr, "Errore: lavorati insufficienti per coprire le 4 stazioni.\n");
+        return;
+    }
+
+    int totale = config->avg_srvc_primi + config->avg_srvc_main_course + config->avg_srvc_coffee + config->avg_srvc_cassa;
+    int lavoratori_da_distribuire = config->nof_workers - 4; // copertura minima
+
+    int posti_max[4] = {config->nof_wk_seats_primi, config->nof_wk_seats_secondi, config->nof_wk_seats_coffee, config->nof_wk_seats_cassa};
+    int tempi_medi[4] = {config->avg_srvc_primi, config->avg_srvc_main_course, config->avg_srvc_coffee, config->avg_srvc_cassa};
+    int assegnati[4] = {1, 1, 1, 1};
+
+    // assegnazione pesata
+    for (int i = 0; i < 4; i++) {
+
+        int extra = (tempi_medi[i] * lavoratori_da_distribuire) / totale;
+        
+        // limitazione al numero massimo di postazioni fisiche
+        if (assegnati[i] + extra > posti_max[i]) {
+            extra = posti_max[i] - assegnati[i]; 
+        }
+        assegnati[i] += extra;
+    }
+
+    // assegnazione rimasti
+    int totale_assegnati = assegnati[0] + assegnati[1] + assegnati[2] + assegnati[3];
+    int rimasti = config->nof_workers - totale_assegnati;
+
+    while (rimasti > 0) {
+        int indice_max = -1;
+        int tempo_max = -1;
+
+        // cerca la stazione con tempo maggiore che non sia ancora piena
+        for (int i = 0; i < 4; i++) {
+            if (assegnati[i] < posti_max[i] && tempi_medi[i] > tempo_max) {
+                tempo_max = tempi_medi[i];
+                indice_max = i;
+            }
+        }
+
+        // no stazioni con posti liberi
+        if (indice_max == -1) break; 
+
+        assegnati[indice_max]++;
+        rimasti--;
+    }
+
+    // scrittura in memoria
+    int worker_corrente = 0;
+    int ruoli_enum[4] = {RUOLO_PRIMI, RUOLO_SECONDI, RUOLO_COFFEE, RUOLO_CASSA};
+    
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < assegnati[i]; j++) {
+            mem->ruolo_operatore[worker_corrente++] = ruoli_enum[i];
+        }
+    }
+}

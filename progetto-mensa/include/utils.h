@@ -7,6 +7,7 @@
 #include <sys/types.h>
 
 #include "config.h"
+#include "ipc.h"
 
 typedef enum
 {
@@ -20,6 +21,15 @@ typedef struct
     void *indirizzo_variabile;
     TipoParametro tipo;
 } MappaConfig;
+
+typedef enum{
+    RUOLO_NON_ASSEGNATO = 0,
+    RUOLO_PRIMI,
+    RUOLO_SECONDI,
+    RUOLO_COFFEE,
+    RUOLO_CASSA
+} RuoloOperatore;
+
 
 /**
     @brief è impostato per leggere i config del responsabile mensa, magari per altri file servirà ritoccare tuttecose
@@ -37,5 +47,7 @@ void leggi_config(const char *nome, Configurazione *config);
  * @param ruolo usare questo paramentro solo quando va spawnato un operatore
  */
 void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice, const char *ruolo);
+
+void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem);
 
 #endif

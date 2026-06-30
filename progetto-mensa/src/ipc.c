@@ -22,9 +22,11 @@ static void semop_checked(int sem_id, struct sembuf *sops)
 }
 
 MemoriaCondivisa* shared_memory_init(Configurazione* config, int *shm_id_out){
+    
+    size_t dimensione_totale = sizeof(MemoriaCondivisa) + (config->nof_workers * sizeof(int));
 
     // memoria visibile ai figli, con permessi di letture e scrittura
-    shared_memory_id = shmget(IPC_PRIVATE, sizeof(MemoriaCondivisa), IPC_CREAT | 0666);
+    shared_memory_id = shmget(IPC_PRIVATE, dimensione_totale, IPC_CREAT | 0666);
     if(shared_memory_id == -1)
         ErrExit("Errorre nella creazione della memoria condivisa (funzione shmget)");
 
@@ -39,13 +41,12 @@ MemoriaCondivisa* shared_memory_init(Configurazione* config, int *shm_id_out){
         ErrExit("Errore durante attach alla memoria condivisa (funzione shmat)");
 
 
-
-    // 3. Inizializzazione dello stato fisico della mensa 
+    // Inizializzazione dello stato fisico della mensa 
     mem->porzioni_primi_rimanenti = config->avg_refill_primi;
     mem->porzioni_secondi_rimanenti = config->avg_refill_secondi;
     mem->tavoli_liberi = config->nof_table_seats; // All'inizio la mensa è vuota
 
-    // 4. Inizializzazione delle statistiche totali
+    // Inizializzazione delle statistiche totali
     mem->utenti_serviti_tot = 0;
     mem->utenti_non_serviti_tot = 0;
     mem->piatti_erogati_primi = 0;
@@ -54,7 +55,7 @@ MemoriaCondivisa* shared_memory_init(Configurazione* config, int *shm_id_out){
     mem->ricavo_totale = 0.0;
     mem->pause_effettuate_tot = 0;
 
-    // 5. Inizializzazione dei flag di stato
+    // Inizializzazione dei flag di stato
     mem->giorno_in_corso = 1;
     mem->sim_attiva = 1;
     

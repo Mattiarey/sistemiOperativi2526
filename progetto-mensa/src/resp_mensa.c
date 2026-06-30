@@ -40,18 +40,18 @@ int main(int argc, char *argv[])
 
     // creare i processi figli
 
-    // ci sono numerevoli problemi
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
     for(int i = 0; i < configurino.nof_workers; i++) {
-        // no way che si spawnino lo stesso numero di operatori e operatori cassa
         spawn("../bin/operatore", shm_id, sem_id, msg_id, i, "operatore");
-        spawn("../bin/operatore", shm_id, sem_id, msg_id, i, "operatore_cassa");
+        // il ruolo verrà deciso basandosi su i
     }
     for(int i = 0; i < configurino.nof_users; i++){
-        spawn("../bin/utente", shm_id, sem_id, msg_id, i, "none");
+        spawn("../bin/utente", shm_id, sem_id, msg_id, i, "utente");
     }
 
+    
     // inizializzazione cassieri - operatori - utenti (serve un check)(semaforo)
+    // sem_wait su SEM_SYNC
 
     // start simulazione
     printf("[RESPONSABILE] Tutti i processi pronti. Avvio simulazione\n");
@@ -62,10 +62,18 @@ int main(int argc, char *argv[])
         // Risveglia operatori e utenti per il nuovo giorno
         printf("--- INIZIO GIORNO %d ---\n", giorno);
         
+        assegna_ruoli(&configurino, mem);        
+        
         long long nanosecondi_totali = 60*24*configurino.n_nano_secs;
         struct timespec tempo;
         tempo.tv_sec = nanosecondi_totali / 1000000000LL;  // Estrae i secondi interi
         tempo.tv_nsec = nanosecondi_totali % 1000000000LL; // Tiene solo il resto dei nanosecondi
+        
+        // rifornimento stazioni
+
+        // sblocco lavoratori
+        // sem_signal su SEM_INIZIO_GIORNO per NOF_WORKERS volte
+
         if(nanosleep(&tempo, NULL) != 0){
             ErrExit("[RESPONSABILE] Errore nello sleep");
         }
