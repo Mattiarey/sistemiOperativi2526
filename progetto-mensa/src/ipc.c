@@ -17,17 +17,18 @@ static void semop_checked(int sem_id, struct sembuf *sops)
             continue;
         }
         perror("Errore semop");
-        break;
+        exit(EXIT_FAILURE);
     }
 }
 
-MemoriaCondivisa* shared_memory_init(Configurazione* config, int *shm_id_out){
-    
-    size_t dimensione_totale = sizeof(MemoriaCondivisa) + (config->nof_workers * sizeof(int));
+MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
+{
+
+    size_t dimensione_totale = sizeof(MemoriaCondivisa) + ((unsigned long)config->nof_workers * sizeof(int));
 
     // memoria visibile ai figli, con permessi di letture e scrittura
     shared_memory_id = shmget(IPC_PRIVATE, dimensione_totale, IPC_CREAT | 0666);
-    if(shared_memory_id == -1)
+    if (shared_memory_id == -1)
         ErrExit("Errorre nella creazione della memoria condivisa (funzione shmget)");
 
     if (shm_id_out == NULL)
@@ -36,12 +37,11 @@ MemoriaCondivisa* shared_memory_init(Configurazione* config, int *shm_id_out){
     }
     *shm_id_out = shared_memory_id;
 
-    MemoriaCondivisa* mem = (MemoriaCondivisa*) shmat(shared_memory_id, NULL, 0);
-    if(mem == (void*)-1)
+    MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(shared_memory_id, NULL, 0);
+    if (mem == (void *)-1)
         ErrExit("Errore durante attach alla memoria condivisa (funzione shmat)");
 
-
-    // Inizializzazione dello stato fisico della mensa 
+    // Inizializzazione dello stato fisico della mensa
     mem->porzioni_primi_rimanenti = config->avg_refill_primi;
     mem->porzioni_secondi_rimanenti = config->avg_refill_secondi;
     mem->tavoli_liberi = config->nof_table_seats; // All'inizio la mensa è vuota
@@ -58,20 +58,21 @@ MemoriaCondivisa* shared_memory_init(Configurazione* config, int *shm_id_out){
     // Inizializzazione dei flag di stato
     mem->giorno_in_corso = 1;
     mem->sim_attiva = 1;
-    
+
     printf("[IPC] Shared memory inizializzata con successo (ID: %d)\n", shared_memory_id);
 
     return mem;
 }
 
-void shared_memory_del(MemoriaCondivisa* mem, int shm_id){
-    // detach 
-    if(shmdt(mem) ==-1)
+void shared_memory_del(MemoriaCondivisa *mem, int shm_id)
+{
+    // detach
+    if (shmdt(mem) == -1)
         perror("Errore shmdt");
     // remove id
-    if(shmctl(shm_id, IPC_RMID, NULL) == -1)
+    if (shmctl(shm_id, IPC_RMID, NULL) == -1)
         perror("Errore shmctl RMID");
-    else 
+    else
         printf("[IPC] Memoria condivisa deallocata con successo \n");
 }
 
@@ -120,69 +121,80 @@ void msgqueue_recv(int msg_id, MsgCassa *msg, long mtype)
     }
 }
 
-int semafori_init(Configurazione *config){
+int semafori_init(Configurazione *config)
+{
     int sem_id = semget(IPC_PRIVATE, NUM_SEMAFORI + MAX_GRUPPI, IPC_CREAT | 0666);
-    if(sem_id == -1)
+    if (sem_id == -1)
         ErrExit("Errore semget per i semafori");
-    
+
     union semun arg;
 
     // init semaforo sync a 0
     arg.val = 0;
-    if(semctl(sem_id, SEM_SYNC, SETVAL, arg) == -1)
+    if (semctl(sem_id, SEM_SYNC, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_SYNC");
-    
+
     // init mutex
     arg.val = 1;
-    if(semctl(sem_id, SEM_MUTEX_SHM, SETVAL, arg) == -1)
+    if (semctl(sem_id, SEM_MUTEX_SHM, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_MUTEX_SHM");
 
-    // init stazioni 
+    // init stazioni
     arg.val = config->nof_wk_seats_primi;
-    if(semctl(sem_id, SEM_STAZ_PRIMI, SETVAL, arg) == -1)
+    if (semctl(sem_id, SEM_STAZ_PRIMI, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_STAZ_PRIMI");
 
     arg.val = config->nof_wk_seats_secondi;
-    if(semctl(sem_id, SEM_STAZ_SECONDI, SETVAL, arg) == -1)
+    if (semctl(sem_id, SEM_STAZ_SECONDI, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_STAZ_SECONDI");
 
     arg.val = config->nof_wk_seats_coffee;
-    if(semctl(sem_id, SEM_STAZ_CAFFE, SETVAL, arg) == -1)
+    if (semctl(sem_id, SEM_STAZ_CAFFE, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_STAZ_CAFFE");
 
     arg.val = config->nof_wk_seats_cassa;
-    if(semctl(sem_id, SEM_STAZ_CASSA, SETVAL, arg) == -1)
+    if (semctl(sem_id, SEM_STAZ_CASSA, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_STAZ_CASSA");
 
     // init posti a sedere
     arg.val = config->nof_table_seats;
-    if(semctl(sem_id, SEM_TAVOLI, SETVAL, arg) == -1)
+    if (semctl(sem_id, SEM_TAVOLI, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_TAVOLI");
+    arg.val = 0;
+    if (semctl(sem_id, SEM_INIZIO_GIORNO, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_INIZIO_GIORNO");
+    arg.val = 0;
+    if (semctl(sem_id, SEM_FINE_GIORNO, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_FINE_GIORNO");
 
-    //Inizializziamo a 0 i semafori dei gruppi
+    // Inizializziamo a 0 i semafori dei gruppi
     arg.val = 0;
     for (int i = SEM_GRUPPI_START; i < SEM_GRUPPI_START + MAX_GRUPPI; i++)
     {
-        if(semctl(sem_id, i, SETVAL, arg) == -1)
+        if (semctl(sem_id, i, SETVAL, arg) == -1)
             ErrExit("Errore init semafori gruppi");
     }
-        
-    printf("[IPC] Semafori inizializzati con successo. (ID: %d)\n", sem_id);
-    
-    return sem_id;
 
+    printf("[IPC] Semafori inizializzati con successo. (ID: %d)\n", sem_id);
+
+    return sem_id;
 }
 
-void semafori_del(int sem_id) {
-    if (semctl(sem_id, 0, IPC_RMID) == -1) {
+void semafori_del(int sem_id)
+{
+    if (semctl(sem_id, 0, IPC_RMID) == -1)
+    {
         perror("Errore rimozione semafori");
-    } else {
+    }
+    else
+    {
         printf("[IPC] Semafori deallocati con successo.\n");
     }
 }
 
 // come dalla teoria, tenta di prendere un posto da quelli disponibili
-void sem_wait(int sem_id, int sem_num){
+void sem_wait(int sem_id, int sem_num)
+{
     struct sembuf sops;
     sops.sem_num = (unsigned short)sem_num;
     sops.sem_op = -1;
@@ -192,7 +204,8 @@ void sem_wait(int sem_id, int sem_num){
 }
 
 // come dalla teoria, ritorna un posto
-void sem_signal(int sem_id, int sem_num){
+void sem_signal(int sem_id, int sem_num)
+{
     struct sembuf sops;
     sops.sem_num = (unsigned short)sem_num;
     sops.sem_op = 1;

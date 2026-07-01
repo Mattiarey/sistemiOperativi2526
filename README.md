@@ -9,6 +9,8 @@ In questo progetto pare molto importante usare le macro.
 Trovo che in vista dell'esame sia importante capire esattamente cosa fa ogni parametro di funzioni tipo shmget, shmat: in se per se non sono strani, però hanno macro particolari.
 Ricordarsi che cambia tra usare la macro ErrExit, perror e un altro che mi sono scordato pure ora.
 
+Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& | tee output.txt
+
 ### Macro usate
 - In generale: esiste la macro *ErrExit("str")* che crea un errore usando stderr e errno
 
@@ -46,3 +48,10 @@ Ricordarsi che cambia tra usare la macro ErrExit, perror e un altro che mi sono 
 * Sviluppare un processo lanciabile da riga di comando per indurre un malfunzionamento alla cassa (`communication_disorder`).
 * Permettere l'inserimento dinamico di `N_NEW_USERS` utenti durante la simulazione.
 * Salvare sistematicamente l'output delle statistiche in un file in formato `.csv`.
+
+
+# COSE DA FARE PRIMA DI CONSEGNARE
+1. Controllare che tutte le variabili create dentro ai file header vengano usate
+2. Fare in modo che i commenti non sembrino fatti dall'ia
+3. Riscrivere il codice in modo che sia ordinato, che le funzioni siano corte e che non siano una merda
+4. Capire perfettamente cosa fanno tutte quelle funzioni strane di libreria

@@ -10,10 +10,14 @@
 #include "../include/types.h"
 #include "../include/ipc.h"
 
+#define PATH_CONFIG "../config/config_timeout.conf"
+#define PATH_OPERATORE "../bin/operatore"
+#define PATH_UTENTE "../bin/utente"
+
 int main(int argc, char *argv[])
 {
     // defualt
-    char* nomeConfig = "../config/config_timeout.conf";
+    char* nomeConfig = PATH_CONFIG;
     
     if (argc == 2) {
         // L'utente ha passato un file specifico 
@@ -42,16 +46,18 @@ int main(int argc, char *argv[])
 
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
     for(int i = 0; i < configurino.nof_workers; i++) {
-        spawn("../bin/operatore", shm_id, sem_id, msg_id, i, "operatore");
+        spawn(PATH_OPERATORE, shm_id, sem_id, msg_id, i, "operatore");
         // il ruolo verrà deciso basandosi su i
     }
     for(int i = 0; i < configurino.nof_users; i++){
-        spawn("../bin/utente", shm_id, sem_id, msg_id, i, "utente");
+        spawn(PATH_UTENTE, shm_id, sem_id, msg_id, i, "utente");
     }
 
     
-    // inizializzazione cassieri - operatori - utenti (serve un check)(semaforo)
-    // sem_wait su SEM_SYNC
+    int totale_figli = configurino.nof_workers + configurino.nof_users;
+    for (int i = 0; i < totale_figli; i++) {
+        sem_wait(sem_id, SEM_SYNC);
+    }
 
     // start simulazione
     printf("[RESPONSABILE] Tutti i processi pronti. Avvio simulazione\n");
@@ -59,32 +65,57 @@ int main(int argc, char *argv[])
     // stampa statistiche giornaliere
     for (int giorno = 1; giorno <= configurino.sim_duration; giorno++) {
         
-        // Risveglia operatori e utenti per il nuovo giorno
-        printf("--- INIZIO GIORNO %d ---\n", giorno);
         
+        mem->giorno_in_corso = giorno;
+        // ripristino porzioni
+        mem->porzioni_primi_rimanenti = configurino.avg_refill_primi;
+        mem->porzioni_secondi_rimanenti = configurino.avg_refill_secondi;
+
         assegna_ruoli(&configurino, mem);        
+        
+        int processi_da_svegliare = configurino.nof_workers + configurino.nof_users;
+
+        printf("[RESPONSABILE] Apertura mensa giorno %d. Sveglio %d processi.\n", giorno, processi_da_svegliare);
+
+        for (int i = 0; i < processi_da_svegliare; i++) {
+            sem_signal(sem_id, SEM_INIZIO_GIORNO);
+        }
         
         long long nanosecondi_totali = 60*24*configurino.n_nano_secs;
         struct timespec tempo;
         tempo.tv_sec = nanosecondi_totali / 1000000000LL;  // Estrae i secondi interi
         tempo.tv_nsec = nanosecondi_totali % 1000000000LL; // Tiene solo il resto dei nanosecondi
-        
-        // rifornimento stazioni
-
-        // sblocco lavoratori
-        // sem_signal su SEM_INIZIO_GIORNO per NOF_WORKERS volte
 
         if(nanosleep(&tempo, NULL) != 0){
             ErrExit("[RESPONSABILE] Errore nello sleep");
         }
-        // Chiudi le porte, ferma gli operatori
-        
+        printf("[RESPONSABILE] Fine del giorno %d. Blocco ingressi.\n", giorno);
+        for (int i = 0; i < processi_da_svegliare; i++) {
+            sem_signal(sem_id, SEM_FINE_GIORNO);
+        }
     }
 
 
     // terminazione
     printf("[RESPONSABILE] Giorni finiti, fine simulazione\n");
-    // WIP
+    mem->sim_attiva = 0;
+
+    int processi_totali = configurino.nof_workers + configurino.nof_users;
+
+    printf("[RESPONSABILE] Risveglio processi per terminazione...\n");
+    // 2. Sveglia tutti i figli che sono rimasti bloccati ad aspettare l'inizio del giorno 6
+    for (int i = 0; i < processi_totali; i++) {
+        sem_signal(sem_id, SEM_INIZIO_GIORNO);
+    }
+
+    printf("[RESPONSABILE] Attesa terminazione processi figli...\n");
+    // 3. Attende la terminazione naturale di tutti i figli
+    for (int i = 0; i < processi_totali; i++) {
+        wait(NULL);
+    }
+    printf("[RESPONSABILE] Tutti i processi figli sono terminati correttamente.\n");
+
+    
     // stampe statistiche finali
     printf("[RESPONSABILE] Inizio stampa statistiche finali\n");
     // WIP

@@ -24,55 +24,64 @@ int main(int argc, char *argv[])
 
     // Inizializziamo il random usando il PID per avere scelte diverse per ogni utente
     srand((unsigned int)(getpid() ^ time(NULL)));
-
     printf("[UTENTE %d] Entrato in mensa.\n", getpid());
+    sem_signal(sem_id, SEM_SYNC);
 
-    // Definizione TICKET utente
-    int tipo_ticket = assegna_ticket();
-
-    // 3. Scelta del menu, per ora così, poi menu.txt
-    int vuole_primo = 1;
-    int vuole_secondo = 1;
-    int vuole_dolce_caffe = rand() % 2;   // 0 o 1
-
-
-    int piatti_presi = 0;
-
-    // 4. Coda per i PRIMI
-    if (vuole_primo)
+    while (mem->sim_attiva)
     {
-        prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, &mem->porzioni_primi_rimanenti, "PRIMO");
+
+        // Attende che il responsabile dichiari aperta la mensa per il giorno corrente
+        sem_wait(sem_id, SEM_INIZIO_GIORNO);
+
+        // Se la simulazione è terminata mentre l'utente era in attesa, esce dal ciclo
+        if (!mem->sim_attiva)
+            break;
+
+        printf("[UTENTE %d] Entrato in mensa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
+
+        // Definizione TICKET utente
+        int tipo_ticket = assegna_ticket();
+
+        // 3. Scelta del menu, per ora così, poi menu.txt
+        int vuole_primo = 1;
+        int vuole_secondo = 1;
+        int vuole_dolce_caffe = rand() % 2; // 0 o 1
+
+        int piatti_presi = 0;
+
+        if (vuole_primo)
+        {
+            prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, &mem->porzioni_primi_rimanenti, "PRIMO");
+        }
+
+        if (vuole_secondo)
+        {
+            prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, &mem->porzioni_secondi_rimanenti, "SECONDO");
+        }
+
+        if (vuole_dolce_caffe)
+        {
+            prendi_caffe(sem_id, &piatti_presi);
+        }
+
+        // Caso ESAURIMENTO SCORTE
+        if (piatti_presi == 0)
+        {
+            fine_scorte(sem_id, id_gruppo, mem);
+        }
+        else
+        {
+            // Controlllo componenti gruppo
+            check_componenti_gruppo(sem_id, mem, id_gruppo);
+
+            pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, id_gruppo, tipo_ticket, sem_id, piatti_presi);
+
+            consumazione(sem_id, &piatti_presi);
+        }
+        sem_wait(sem_id, SEM_FINE_GIORNO);
     }
 
-    // 5. Coda per i SECONDI
-    if (vuole_secondo)
-    {
-        prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, &mem->porzioni_secondi_rimanenti, "SECONDO");
-    }
-
-    if (vuole_dolce_caffe)
-    {
-        prendi_caffe(sem_id, &piatti_presi);
-    }
-
-    // Caso ESAURIMENTO SCORTE
-    if (piatti_presi == 0)
-    {
-        fine_scorte(sem_id, id_gruppo, mem);
-    }
-
-    // Controlllo componenti gruppo
-    check_componenti_gruppo(sem_id, mem, id_gruppo);
-
-    // 6. Coda alla CASSA
-    pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, id_gruppo, tipo_ticket, sem_id, piatti_presi);
-
-    // 7. Trova un TAVOLO e mangia
-    consumazione(sem_id, &piatti_presi);
-
-    // 8. Detach dalla memoria condivisa e fine
     shmdt(mem);
-
     return EXIT_SUCCESS;
 }
 
@@ -127,9 +136,7 @@ void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)
     }
 
     sem_signal(sem_id, SEM_MUTEX_SHM);
-    shmdt(mem);
-    printf("SCORTE ESAURITE! \n");
-    exit(EXIT_FAILURE);
+    printf("[UTENTE %d] SCORTE ESAURITE! Rinuncia al pasto per oggi.\n", getpid());
 }
 
 void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
@@ -172,8 +179,8 @@ void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, 
     msgqueue_send(msg_id, &msg_da_inviare);
 
     // In attesa della ricevuta
-    MsgCassa ricevuta;
-    msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);
+    // MsgCassa ricevuta;
+    // msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);   !!!!!!!!!!!!!!!!!!!!!!
 
     usleep(100000); // Simuliamo il pagamento
     sem_signal(sem_id, SEM_STAZ_CASSA);

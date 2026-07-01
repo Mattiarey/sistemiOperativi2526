@@ -73,6 +73,8 @@ typedef enum
     SEM_STAZ_CAFFE,
     SEM_STAZ_CASSA,
     SEM_TAVOLI,
+    SEM_INIZIO_GIORNO,
+    SEM_FINE_GIORNO,
 
     NUM_SEMAFORI
 } IndiceSemafori;
