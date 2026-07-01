@@ -63,8 +63,10 @@ int main(int argc, char *argv[])
     printf("[RESPONSABILE] Tutti i processi pronti. Avvio simulazione\n");
     // SIM_DURATION giorni - ogni minuto della simulazione sono N_NANO_SECS nanosecondi IRL
     // stampa statistiche giornaliere
+
+    int processi_totali = configurino.nof_workers + configurino.nof_users;
+
     for (int giorno = 1; giorno <= configurino.sim_duration; giorno++) {
-        
         
         mem->giorno_in_corso = giorno;
         // ripristino porzioni
@@ -72,12 +74,10 @@ int main(int argc, char *argv[])
         mem->porzioni_secondi_rimanenti = configurino.avg_refill_secondi;
 
         assegna_ruoli(&configurino, mem);        
-        
-        int processi_da_svegliare = configurino.nof_workers + configurino.nof_users;
 
-        printf("[RESPONSABILE] Apertura mensa giorno %d. Sveglio %d processi.\n", giorno, processi_da_svegliare);
+        printf("[RESPONSABILE] Apertura mensa giorno %d. Sveglio %d processi\n", giorno, processi_totali);
 
-        for (int i = 0; i < processi_da_svegliare; i++) {
+        for (int i = 0; i < processi_totali; i++) {
             sem_signal(sem_id, SEM_INIZIO_GIORNO);
         }
         
@@ -89,8 +89,8 @@ int main(int argc, char *argv[])
         if(nanosleep(&tempo, NULL) != 0){
             ErrExit("[RESPONSABILE] Errore nello sleep");
         }
-        printf("[RESPONSABILE] Fine del giorno %d. Blocco ingressi.\n", giorno);
-        for (int i = 0; i < processi_da_svegliare; i++) {
+        printf("[RESPONSABILE] Fine del giorno %d. Chiudo la mensa\n", giorno);
+        for (int i = 0; i < processi_totali; i++) {
             sem_signal(sem_id, SEM_FINE_GIORNO);
         }
     }
@@ -100,16 +100,15 @@ int main(int argc, char *argv[])
     printf("[RESPONSABILE] Giorni finiti, fine simulazione\n");
     mem->sim_attiva = 0;
 
-    int processi_totali = configurino.nof_workers + configurino.nof_users;
 
     printf("[RESPONSABILE] Risveglio processi per terminazione...\n");
-    // 2. Sveglia tutti i figli che sono rimasti bloccati ad aspettare l'inizio del giorno 6
+    // sveglia di tutti i figli che sono rimasti bloccati ad aspettare l'inizio del giorno 6
     for (int i = 0; i < processi_totali; i++) {
         sem_signal(sem_id, SEM_INIZIO_GIORNO);
     }
 
     printf("[RESPONSABILE] Attesa terminazione processi figli...\n");
-    // 3. Attende la terminazione naturale di tutti i figli
+    // attendere la terminazione naturale di tutti i figli
     for (int i = 0; i < processi_totali; i++) {
         wait(NULL);
     }
@@ -119,11 +118,14 @@ int main(int argc, char *argv[])
     // stampe statistiche finali
     printf("[RESPONSABILE] Inizio stampa statistiche finali\n");
     // WIP
+
+
     // Pulizia risorse IPC
     printf("[RESPONSABILE] Inizio pulizia risorse IPC\n");
     msgqueue_del(msg_id);
     shared_memory_del(mem, shm_id);
     semafori_del(sem_id);
-    // WIP
+
+    
     return EXIT_SUCCESS;
 }

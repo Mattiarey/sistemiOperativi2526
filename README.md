@@ -51,7 +51,7 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 
 
 # COSE DA FARE PRIMA DI CONSEGNARE
-1. Controllare che tutte le variabili create dentro ai file header vengano usate
+1. Controllare che tutte le variabili create dentro ai file header vengano usate (stessa cosa per gli include)
 2. Fare in modo che i commenti non sembrino fatti dall'ia
 3. Riscrivere il codice in modo che sia ordinato, che le funzioni siano corte e che non siano una merda
 4. Capire perfettamente cosa fanno tutte quelle funzioni strane di libreria
