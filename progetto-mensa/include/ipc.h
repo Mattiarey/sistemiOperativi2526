@@ -37,15 +37,7 @@ typedef struct
     int porzioni_secondi_rimanenti;
     // dolci/caffe infiniti
     int tavoli_liberi;
-
-    // Statistiche Globali (static?)
-    int utenti_serviti_tot;
-    int utenti_non_serviti_tot;
-    int piatti_erogati_primi;
-    int piatti_erogati_secondi;
-    int piatti_erogati_coffee;
-    float ricavo_totale;
-    int pause_effettuate_tot;
+    stats statistiche_day;
 
     // Segnali di stato
     int giorno_in_corso;

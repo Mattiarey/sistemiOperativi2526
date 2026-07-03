@@ -124,7 +124,7 @@ void prendi_caffe(int sem_id, int *piatti_presi)
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)
 {
     sem_wait(sem_id, SEM_MUTEX_SHM);
-    mem->utenti_non_serviti_tot++;
+    mem->statistiche_day.utenti_non_serviti++;
     mem->componenti_gruppo[id_gruppo]--;
 
     if (mem->arrivati_in_cassa[id_gruppo] == mem->componenti_gruppo[id_gruppo])

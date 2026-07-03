@@ -55,3 +55,8 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 2. Fare in modo che i commenti non sembrino fatti dall'ia
 3. Riscrivere il codice in modo che sia ordinato, che le funzioni siano corte e che non siano una merda
 4. Capire perfettamente cosa fanno tutte quelle funzioni strane di libreria
+5. Check finale per vedere se tutte le cose che abbiamo semplificato comunque rispondano ai requisiti della consegna.
+
+
+### Appunti interessanti capiti durante la realizzazione del progetto
+Giustamente se crei un altro processo gli verrà assegnata un'altra area di memoria (credo proprio con la memoria virtuale), quindi se per esempio provi a passare a operatore un puntatore che in resp_mensa funziona al 100% ci sarà un segfault in operatore. 

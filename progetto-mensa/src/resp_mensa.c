@@ -9,15 +9,16 @@
 #include "../include/utils.h"
 #include "../include/types.h"
 #include "../include/ipc.h"
+#include "../include/statistiche.h"
 
-#define PATH_CONFIG "../config/config_timeout.conf"
+#define PATH_CONFIG_FILE "../config/config_timeout.conf"
 #define PATH_OPERATORE "../bin/operatore"
 #define PATH_UTENTE "../bin/utente"
 
 int main(int argc, char *argv[])
 {
     // defualt
-    char* nomeConfig = PATH_CONFIG;
+    char* nomeConfig = PATH_CONFIG_FILE;
     
     if (argc == 2) {
         // L'utente ha passato un file specifico 
@@ -41,6 +42,8 @@ int main(int argc, char *argv[])
     int sem_id = semafori_init(&configurino);
     int msg_id = msgqueue_init();
 
+    stats statistiche_sim;
+    memset(&statistiche_sim, 0, sizeof(stats));
 
     // creare i processi figli
 
@@ -93,6 +96,10 @@ int main(int argc, char *argv[])
         for (int i = 0; i < processi_totali; i++) {
             sem_signal(sem_id, SEM_FINE_GIORNO);
         }
+        printf("[RESPONSABILE] Inizio stampa statistiche del giorno %d\n", giorno);
+        stampaStats(mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
+        creaStatsTotali(mem->statistiche_day, &statistiche_sim);
+        resetStats(&mem->statistiche_day);
     }
 
 
@@ -117,7 +124,7 @@ int main(int argc, char *argv[])
     
     // stampe statistiche finali
     printf("[RESPONSABILE] Inizio stampa statistiche finali\n");
-    // WIP
+    stampaStats(statistiche_sim, configurino.sim_duration, STATS_TOT);
 
 
     // Pulizia risorse IPC

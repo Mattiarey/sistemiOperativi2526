@@ -11,7 +11,7 @@
 # - birbe
 # - fantasia di mare
 # 
-# DOLCE
+# DOLCE - l'ho tolto per un momento perché non saprei come comportarmi per ora
 # - panna cotta
 # - torta ai pinoli
 # - torta al limone
@@ -28,7 +28,4 @@ S:spezzatino di maiale
 S:straccetti di pollo con verdure
 S:birbe
 S:fantasia di mare
-D:panna cotta
-D:torta ai pinoli
-D:torta al limone
 D:caffe
