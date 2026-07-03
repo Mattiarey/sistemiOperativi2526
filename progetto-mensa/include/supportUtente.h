@@ -1,21 +1,24 @@
-#ifndef UTENTE_H
-#define UTENTE_H
+#ifndef SUPPORT_UTENTE_H
+#define SUPPORT_UTENTE_H
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <time.h>
 #include <sys/shm.h>
-#include "../include/utils.h"
-#include "../include/types.h"
-#include "../include/ipc.h"
+#include "utils.h"
+#include "types.h"
+#include "ipc.h"
+
+#define ERROGAZIONE_AVVENUTA 1
+#define SCORTE_ESAURITE 0
 
 /**
  * @brief Prende una porzione
  */
-void prendi_piatto(int sem_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, const char* nome_piatto);
+int prendi_piatto(int sem_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, const char* nome_piatto);
 
-void prendi_caffe(int sem_id, int* piatti_presi);
+int prendi_caffe(int sem_id, int* piatti_presi);
 
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem);
 

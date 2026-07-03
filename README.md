@@ -56,6 +56,7 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 3. Riscrivere il codice in modo che sia ordinato, che le funzioni siano corte e che non siano una merda
 4. Capire perfettamente cosa fanno tutte quelle funzioni strane di libreria
 5. Check finale per vedere se tutte le cose che abbiamo semplificato comunque rispondano ai requisiti della consegna.
+6. Credo sia necessario controllare che vada bene avere un singolo contatore per i primi, secondi e dolci. In quanto tipi diversi di primi potrebbero aver bisogno di contatori diversi
 
 
 ### Appunti interessanti capiti durante la realizzazione del progetto

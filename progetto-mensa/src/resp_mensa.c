@@ -48,6 +48,8 @@ int main(int argc, char *argv[])
     // creare i processi figli
 
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
+    
+    // !!!!!! È davvero necessario dire anche il ruolo? Perché era stato messo per operatore, però ora viene deciso in un altro modo
     for(int i = 0; i < configurino.nof_workers; i++) {
         spawn(PATH_OPERATORE, shm_id, sem_id, msg_id, i, "operatore");
         // il ruolo verrà deciso basandosi su i
