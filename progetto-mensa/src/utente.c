@@ -43,18 +43,58 @@ int main(int argc, char *argv[])
         clock_gettime(CLOCK_MONOTONIC, &inizio_attesa);
 
         // scelta del menu, per ora così, poi da menu.txt
-        int vuole_primo = 1;
-        int vuole_secondo = 1;
+        int vuole_primo = 1, scelta_primo = rand() % OPZIONI_PIATTI;
+        int vuole_secondo = 1, scelta_secondo = rand() % OPZIONI_PIATTI;
         int vuole_dolce_caffe = rand() % 2; 
 
         int piatti_presi = 0;
 
         if (vuole_primo)
-            vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, &mem->porzioni_primi_rimanenti, "PRIMO");
+        {
+            vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, "PRIMO");
+            
+            if(vuole_primo == SCORTE_ESAURITE)
+            {
+                printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", indiceSpawn, scelta_primo);
+
+                for(int i = 1; i < 3; i++)
+                {
+                    int prossima_scelta = (scelta_primo + i) % OPZIONI_PIATTI;
+                    
+                    vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, "PRIMO");
+
+                    if(vuole_primo == EROGAZIONE_AVVENUTA)  
+                        break;
+                }
+            }
+
+            if(vuole_primo == SCORTE_ESAURITE)
+                printf("[UTENTE %d] Tutti i primi sono terminati, passo ai secondi. \n", indiceSpawn);
+        }
         
 
         if (vuole_secondo)
-            vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, &mem->porzioni_secondi_rimanenti, "SECONDO");
+        {
+            vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, "SECONDO");
+
+            if(vuole_secondo == SCORTE_ESAURITE)
+            {
+                printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", indiceSpawn, scelta_secondo);
+
+                for(int i = 1; i < 3; i++)
+                {
+                    int prossima_scelta = (scelta_secondo + i) % OPZIONI_PIATTI;
+                    
+                    vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, "SECONDO");
+
+                    if(vuole_secondo == EROGAZIONE_AVVENUTA)  
+                        break;
+                }
+            }
+
+            if(vuole_secondo == SCORTE_ESAURITE)
+                printf("[UTENTE %d] Tutti i secondi sono terminati, passo al dolce/caffè. \n", indiceSpawn);
+        }
         
 
         if (vuole_dolce_caffe)

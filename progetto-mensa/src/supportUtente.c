@@ -1,6 +1,6 @@
 #include "../include/supportUtente.h"
 
-int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, const char *nome_piatto)
+int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto)
 {
     // Decrementa i posti disponibili al bancone
     sem_wait(sem_id, sem_num);
@@ -8,9 +8,9 @@ int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rima
     sem_wait(sem_id, SEM_MUTEX_SHM);
 
     // Controlliamo che ci siano ancora porzioni disponibili
-    if ((*porzioni_rimanenti) > 0)
+    if (porzioni_rimanenti[indice_piatto] > 0)
     {
-        (*porzioni_rimanenti)--;
+        porzioni_rimanenti[indice_piatto]--;
         sem_signal(sem_id, SEM_MUTEX_SHM);
         printf("[UTENTE %d] Sta prendendo il %s...\n", getpid(), nome_piatto);
         usleep(100000); // Finge di impiegarci del tempo
@@ -18,7 +18,7 @@ int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rima
         // Porzione presa pk disponibile, liberiamo il posto al bancone
         sem_signal(sem_id, sem_num);
 
-        return ERROGAZIONE_AVVENUTA;
+        return EROGAZIONE_AVVENUTA;
     }
     else
     {
@@ -38,7 +38,7 @@ int prendi_caffe(int sem_id, int *piatti_presi)
     (*piatti_presi)++;
     sem_signal(sem_id, SEM_STAZ_CAFFE);
 
-    return ERROGAZIONE_AVVENUTA;
+    return EROGAZIONE_AVVENUTA;
 }
 
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)

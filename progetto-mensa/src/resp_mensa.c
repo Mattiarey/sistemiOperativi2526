@@ -74,9 +74,13 @@ int main(int argc, char *argv[])
     for (int giorno = 1; giorno <= configurino.sim_duration; giorno++) {
         
         mem->giorno_in_corso = giorno;
-        // ripristino porzioni
-        mem->porzioni_primi_rimanenti = configurino.avg_refill_primi;
-        mem->porzioni_secondi_rimanenti = configurino.avg_refill_secondi;
+
+        for(int i = 0; i < OPZIONI_PIATTI; i++)
+        {
+            // ripristino porzioni
+            mem->porzioni_primi_rimanenti[i] = configurino.avg_refill_primi;
+            mem->porzioni_secondi_rimanenti[i] = configurino.avg_refill_secondi;
+        }
 
         assegna_ruoli(&configurino, mem);        
 

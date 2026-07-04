@@ -41,7 +41,7 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 
 ### 3. Processo Utente (`utente.c`)
 * Integrare la lettura e il parsing del file di testo `menu.txt` per determinare i piatti da ordinare.
-* Correggere la gestione dell'esaurimento scorte: l'utente non deve terminare bruscamente, ma deve tentare di selezionare un'alternativa della medesima categoria (primi o secondi).
+* Correggere la gestione dell'esaurimento scorte: l'utente non deve terminare bruscamente, ma deve tentare di selezionare un'alternativa della medesima categoria (primi o secondi). --> Fatto
 
 ### 4. Estensioni per la Versione Completa (Opzionali)
 * Distinguere logicamente gli utenti forniti di ticket (che hanno diritto a sconti e seguono una coda prioritaria) dagli utenti sprovvisti di ticket.

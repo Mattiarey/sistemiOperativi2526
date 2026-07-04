@@ -16,6 +16,8 @@
 
 #define MAX_GRUPPI 100
 
+#define OPZIONI_PIATTI 4
+
 typedef struct
 {
     long mtype;
@@ -33,8 +35,8 @@ typedef struct
 
 typedef struct
 {
-    int porzioni_primi_rimanenti;
-    int porzioni_secondi_rimanenti;
+    int porzioni_primi_rimanenti[OPZIONI_PIATTI];
+    int porzioni_secondi_rimanenti[OPZIONI_PIATTI];
     // dolci/caffe infiniti
     int tavoli_liberi;
     stats statistiche_day;

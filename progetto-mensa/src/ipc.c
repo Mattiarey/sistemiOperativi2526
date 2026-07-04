@@ -42,8 +42,12 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
         ErrExit("Errore durante attach alla memoria condivisa (funzione shmat)");
 
     // Inizializzazione dello stato fisico della mensa
-    mem->porzioni_primi_rimanenti = config->avg_refill_primi;
-    mem->porzioni_secondi_rimanenti = config->avg_refill_secondi;
+    for(int i = 0; i < OPZIONI_PIATTI; i++)
+    {
+
+        mem->porzioni_primi_rimanenti[i] = config->avg_refill_primi;
+        mem->porzioni_secondi_rimanenti[i] = config->avg_refill_secondi;
+    }
     mem->tavoli_liberi = config->nof_table_seats; // All'inizio la mensa è vuota
 
     // Inizializzazione delle statistiche totali
