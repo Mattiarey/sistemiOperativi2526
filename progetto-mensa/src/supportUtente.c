@@ -1,9 +1,12 @@
 #include "../include/supportUtente.h"
 
-int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto)
+
+int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa *mem)
 {
     // Decrementa i posti disponibili al bancone
-    sem_wait(sem_id, sem_num);
+    if (attendi_in_coda_non_bloccante(sem_id, sem_num, mem) == 0) {
+        return CHIUSURA_MENSA; // Ritorna -1
+    }
     // Occupiamo la SHM per operare sulle porzioni primi
     sem_wait(sem_id, SEM_MUTEX_SHM);
 

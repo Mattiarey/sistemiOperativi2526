@@ -5,6 +5,7 @@
 #include <sys/sem.h>
 #include "types.h"
 #include "config.h"
+#include <unistd.h>
 
 // message queue
 #define MSGQUEUE_REQUEST_TYPE 1L
@@ -44,6 +45,7 @@ typedef struct
     // Segnali di stato
     int giorno_in_corso;
     int sim_attiva;
+    int mensa_aperta;
 
     int componenti_gruppo[MAX_GRUPPI];
     int arrivati_in_cassa[MAX_GRUPPI];
@@ -109,5 +111,11 @@ void semafori_del(int sem_id);
 void sem_wait(int sem_id, int sem_num);
 
 void sem_signal(int sem_id, int sem_num);
+
+/**
+ * @return 0 se la mensa ha chiuso, 1 se è andato tutto bene
+ * 
+ */
+int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem);
 
 #endif

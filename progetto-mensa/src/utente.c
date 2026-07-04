@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
 
     // inizializzazione seed per il random value
     srand((unsigned int)getpid() ^ (unsigned int)time(NULL));
-    printf("[UTENTE %d] Entrato in mensa.\n", indiceSpawn);
+    printf("[UTENTE %d] Entrato in mensa.\n", getpid());
     sem_signal(sem_id, SEM_SYNC);
 
     while (mem->sim_attiva)
@@ -33,7 +33,7 @@ int main(int argc, char *argv[])
         if (!mem->sim_attiva)
             break;
 
-        printf("[UTENTE %d] Entrato in mensa per il giorno %d.\n", indiceSpawn, mem->giorno_in_corso);
+        printf("[UTENTE %d] Entrato in mensa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
 
         // Definizione TICKET utente
         int tipo_ticket = assegna_ticket();
@@ -48,65 +48,92 @@ int main(int argc, char *argv[])
         int vuole_dolce_caffe = rand() % 2; 
 
         int piatti_presi = 0;
+        int ha_rinunciato = 0;
 
         if (vuole_primo)
         {
-            vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, "PRIMO");
+            vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, "PRIMO", mem);
             
-            if(vuole_primo == SCORTE_ESAURITE)
-            {
-                printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", indiceSpawn, scelta_primo);
+            if (vuole_primo == CHIUSURA_MENSA) {
+                ha_rinunciato = 1;
+            }
 
+            else if(vuole_primo == SCORTE_ESAURITE)
+            {
+                printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", getpid(), scelta_primo);
+
+                //  sostituire il 3 con qualcosa di meglio, macro o variabile
                 for(int i = 1; i <= 3; i++)
                 {
                     int prossima_scelta = (scelta_primo + i) % OPZIONI_PIATTI;
                     
-                    vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, "PRIMO");
+                    vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, "PRIMO", mem);
+
+                    if (vuole_primo == CHIUSURA_MENSA) {
+                        ha_rinunciato = 1;
+                        break;
+                    }
 
                     if(vuole_primo == EROGAZIONE_AVVENUTA)  
                         break;
                 }
-            }
 
-            if(vuole_primo == SCORTE_ESAURITE)
-                printf("[UTENTE %d] Tutti i primi sono terminati, passo ai secondi. \n", indiceSpawn);
+                if(vuole_primo == SCORTE_ESAURITE)
+                printf("[UTENTE %d] Tutti i primi sono terminati, passo ai secondi. \n", getpid());
+            }
         }
         
 
-        if (vuole_secondo)
+        if (!ha_rinunciato && vuole_secondo)
         {
-            vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, "SECONDO");
+            vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, "SECONDO", mem);
 
-            if(vuole_secondo == SCORTE_ESAURITE)
+            if (vuole_secondo == CHIUSURA_MENSA) {
+                ha_rinunciato = 1;
+            }
+
+            else if(vuole_secondo == SCORTE_ESAURITE)
             {
-                printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", indiceSpawn, scelta_secondo);
+                printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", getpid(), scelta_secondo);
 
                 for(int i = 1; i <= 3; i++)
                 {
                     int prossima_scelta = (scelta_secondo + i) % OPZIONI_PIATTI;
                     
-                    vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, "SECONDO");
+                    vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, "SECONDO", mem);
 
                     if(vuole_secondo == EROGAZIONE_AVVENUTA)  
                         break;
                 }
+                if(vuole_secondo == SCORTE_ESAURITE)
+                printf("[UTENTE %d] Tutti i secondi sono terminati, passo al dolce/caffè. \n", getpid());
             }
-
-            if(vuole_secondo == SCORTE_ESAURITE)
-                printf("[UTENTE %d] Tutti i secondi sono terminati, passo al dolce/caffè. \n", indiceSpawn);
         }
         
 
-        if (vuole_dolce_caffe)
+        if (!ha_rinunciato && vuole_dolce_caffe)
+            // manca attesa
             vuole_dolce_caffe = prendi_caffe(sem_id, &piatti_presi);
         
-
-        // Caso ESAURIMENTO SCORTE
-        if (piatti_presi == 0){
-
-            struct timespec fine_attesa;
+        if (ha_rinunciato) 
+        {
+            printf("[UTENTE %d] La mensa ha chiuso mentre ero in coda. Abbandono.\n", getpid());
+            
             clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
-            // unità di misura??
+            float tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
+                                    (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
+            // sez crit
+            sem_wait(sem_id, SEM_MUTEX_SHM);
+            mem->statistiche_day.utenti_non_serviti++;
+            mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+            //
+        }
+        // Caso ESAURIMENTO SCORTE
+        else if (piatti_presi == 0){
+
+            clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
+            
             float tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
                                     (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
 
@@ -125,7 +152,6 @@ int main(int argc, char *argv[])
 
             pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, indiceSpawn, tipo_ticket, sem_id, piatti_presi);
 
-            
             clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
             
             // Calcolo del tempo trascorso in secondi (con la precisione dei decimali)

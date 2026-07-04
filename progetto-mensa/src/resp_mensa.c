@@ -86,6 +86,8 @@ int main(int argc, char *argv[])
 
         printf("[RESPONSABILE] Apertura mensa giorno %d. Sveglio %d processi\n", giorno, processi_totali);
 
+        mem->mensa_aperta = 1;
+
         for (int i = 0; i < processi_totali; i++) {
             sem_signal(sem_id, SEM_INIZIO_GIORNO);
         }
@@ -93,14 +95,31 @@ int main(int argc, char *argv[])
 
         int minuti_tot_giorno = 24 * 60;
         int passi_refill = minuti_tot_giorno / configurino.avg_refill_time;
+        int tempo_rimanente_giorno = minuti_tot_giorno;
 
-        for(int i = 0; i < passi_refill; i++)
+        for(int i = 0; i < passi_refill && tempo_rimanente_giorno > 0; i++)
         {
-            // Intervallo senza refill
+            // calcolo avg 
+            int variazione_max = (configurino.avg_refill_time * 20) / 100;
+            int offset = (rand() % (variazione_max * 2 + 1)) - variazione_max;
+            int tempo_refill_attuale = configurino.avg_refill_time + offset;
+            if (tempo_refill_attuale > tempo_rimanente_giorno) {
+                tempo_refill_attuale = tempo_rimanente_giorno;
+            }
+
+            // sleep del refill
             long long nsecs_intervallo = (long long)configurino.avg_refill_time * configurino.n_nano_secs;
-            usleep((__useconds_t)(nsecs_intervallo / 1000));
+            struct timespec tempo;
+            tempo.tv_sec = nsecs_intervallo / 1000000000LL;  
+            tempo.tv_nsec = nsecs_intervallo % 1000000000LL;
+
+            if(nanosleep(&tempo, NULL) != 0){
+                ErrExit("[RESPONSABILE] Errore nello sleep del refill");
+            }
+            tempo_rimanente_giorno -= tempo_refill_attuale;
 
             // Refill
+            // sezione critica
             sem_wait(sem_id, SEM_MUTEX_SHM);
             int check = 0;
 
@@ -110,34 +129,50 @@ int main(int argc, char *argv[])
                     check = 1;
 
                 mem->porzioni_primi_rimanenti[j] += configurino.avg_refill_primi;
+
                 if(mem->porzioni_primi_rimanenti[j] > configurino.max_porzioni_primi)
                     mem->porzioni_primi_rimanenti[j] = configurino.max_porzioni_primi;
 
                 mem->porzioni_secondi_rimanenti[j] += configurino.avg_refill_secondi;
+
                 if(mem->porzioni_secondi_rimanenti[j] > configurino.max_porzioni_secondi)
                     mem->porzioni_secondi_rimanenti[j] = configurino.max_porzioni_secondi;
             }
-
             sem_signal(sem_id, SEM_MUTEX_SHM);
+            //
 
             //Stampa solo se ha effettivamente refillato
+            // ho notato che questa parte rallenta di tantissimo il coso, ma credo che ci siano poche parti alleggeribili
             if(check == 1)
-                printf("[RESPONSABILE] Passati 10 minuti, eseguo refill banconi \n");
+                printf("[RESPONSABILE] Refill banconi eseguito dopo %d minuti.\n", tempo_refill_attuale);
         }
-        /*long long nanosecondi_totali = 60*24*configurino.n_nano_secs;
-        struct timespec tempo;
-        tempo.tv_sec = nanosecondi_totali / 1000000000LL;  // Estrae i secondi interi
-        tempo.tv_nsec = nanosecondi_totali % 1000000000LL; // Tiene solo il resto dei nanosecondi
 
-        if(nanosleep(&tempo, NULL) != 0){
-            ErrExit("[RESPONSABILE] Errore nello sleep");
-        }*/
+        // può capitare che avanzi del tempo
+        if (tempo_rimanente_giorno > 0) {
+            long long nanosecondi_residui = (long long)tempo_rimanente_giorno * configurino.n_nano_secs;
+            struct timespec tempo_residuo;
+            tempo_residuo.tv_sec = nanosecondi_residui / 1000000000LL;  
+            tempo_residuo.tv_nsec = nanosecondi_residui % 1000000000LL; 
+            nanosleep(&tempo_residuo, NULL);
+        }
 
         printf("[RESPONSABILE] Fine del giorno %d. Chiudo la mensa\n", giorno);
+        mem->mensa_aperta = 0;
         for (int i = 0; i < processi_totali; i++) {
             sem_signal(sem_id, SEM_FINE_GIORNO);
         }
+
+
         printf("[RESPONSABILE] Inizio stampa statistiche del giorno %d\n", giorno);
+
+        mem->statistiche_day.avanzati_primo = 0;
+        mem->statistiche_day.avanzati_secondo_contorno = 0;
+        for(int j = 0; j < OPZIONI_PIATTI; j++) {
+            mem->statistiche_day.avanzati_primo += (unsigned int)mem->porzioni_primi_rimanenti[j];
+            mem->statistiche_day.avanzati_secondo_contorno += (unsigned int)mem->porzioni_secondi_rimanenti[j];
+        }
+
+
         stampaStats(mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
         creaStatsTotali(mem->statistiche_day, &statistiche_sim);
         resetStats(&mem->statistiche_day);

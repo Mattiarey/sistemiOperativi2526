@@ -211,3 +211,25 @@ void sem_signal(int sem_id, int sem_num)
 
     semop_checked(sem_id, &sops);
 }
+
+int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem) {
+    
+    struct sembuf sops;
+    sops.sem_num = (unsigned short int)sem_num;
+    sops.sem_op = -1;
+    sops.sem_flg = IPC_NOWAIT;
+
+    while (mem->mensa_aperta == 1) {
+        if (semop(sem_id, &sops, 1) != -1) {
+            // all good
+            return 1; 
+        }
+        if (errno == EAGAIN) {
+            // risorsa occupata, ma no busy waiting
+            usleep(50000); 
+        } else {
+            ErrExit("Errore durante l'acquisizione non bloccante del semaforo");
+        }
+    }
+    return 0; 
+}

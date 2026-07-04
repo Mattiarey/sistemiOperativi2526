@@ -12,11 +12,12 @@
 
 #define EROGAZIONE_AVVENUTA 1
 #define SCORTE_ESAURITE 0
+#define CHIUSURA_MENSA -1
 
 /**
  * @brief Prende una porzione
  */
-int prendi_piatto(int sem_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, int indice_piatto, const char* nome_piatto);
+int prendi_piatto(int sem_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, int indice_piatto, const char* nome_piatto, MemoriaCondivisa *mem);
 
 int prendi_caffe(int sem_id, int* piatti_presi);
 
