@@ -57,7 +57,7 @@ int main(int argc, char *argv[])
             {
                 printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", indiceSpawn, scelta_primo);
 
-                for(int i = 1; i < 3; i++)
+                for(int i = 1; i <= 3; i++)
                 {
                     int prossima_scelta = (scelta_primo + i) % OPZIONI_PIATTI;
                     
@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
             {
                 printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", indiceSpawn, scelta_secondo);
 
-                for(int i = 1; i < 3; i++)
+                for(int i = 1; i <= 3; i++)
                 {
                     int prossima_scelta = (scelta_secondo + i) % OPZIONI_PIATTI;
                     
