@@ -24,6 +24,10 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 * **Gestione IPC:** Le risorse fondamentali sono state strutturate correttamente. Il progetto utilizza memoria condivisa, semafori e code di messaggi per il coordinamento.
 * **Modularità e Creazione Processi:** Il codice è stato suddiviso in moduli distinti. Il responsabile mensa genera i processi figli avvalendosi della famiglia di chiamate di sistema `execve`.
 * **Sincronizzazione Ottimizzata:** Sono state scritte funzioni wrapper per le operazioni sui semafori, prevenendo esplicitamente l'attesa attiva.
+* **Caso Esaurimento Scorte:** l'utente non termina più bruscamente ma prova con le alternative della stessa categoria (primi o secondi)
+* **Rifornimento Mensa:** aggiunta la logica di inizializzazione e di "refill" periodico delle porzioni per le stazioni dei primi e dei secondi piatti.
+
+
 
 ## Mappa delle Attività Rimanenti (To-Do List)
 
@@ -35,13 +39,11 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 
 ### 2. Processo Responsabile Mensa (`resp_mensa.c`)
 * **Correzione Avvio:** Revisionare il ciclo di generazione dei worker per assegnare il corretto totale di processi (`NOF_WORKERS`) alle mansioni appropriate.
-* **Rifornimento Mensa:** Aggiungere la logica di inizializzazione e di "refill" periodico delle porzioni per le stazioni dei primi e dei secondi piatti.
 * **Condizioni di Terminazione:** Implementare la chiusura della simulazione per raggiungimento del timeout (`SIM_DURATION`) oppure per sovraccarico della struttura (`OVERLOAD_THRESHOLD`).
 * **Statistiche e Pulizia:** Aggregare e stampare a schermo le statistiche a fine giornata e a fine simulazione. Assicurare la rigorosa deallocazione delle risorse IPC.
 
 ### 3. Processo Utente (`utente.c`)
 * Integrare la lettura e il parsing del file di testo `menu.txt` per determinare i piatti da ordinare.
-* Correggere la gestione dell'esaurimento scorte: l'utente non deve terminare bruscamente, ma deve tentare di selezionare un'alternativa della medesima categoria (primi o secondi). --> Fatto
 
 ### 4. Estensioni per la Versione Completa (Opzionali)
 * Distinguere logicamente gli utenti forniti di ticket (che hanno diritto a sconti e seguono una coda prioritaria) dagli utenti sprovvisti di ticket.

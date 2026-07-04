@@ -90,14 +90,49 @@ int main(int argc, char *argv[])
             sem_signal(sem_id, SEM_INIZIO_GIORNO);
         }
         
-        long long nanosecondi_totali = 60*24*configurino.n_nano_secs;
+
+        int minuti_tot_giorno = 24 * 60;
+        int passi_refill = minuti_tot_giorno / configurino.avg_refill_time;
+
+        for(int i = 0; i < passi_refill; i++)
+        {
+            // Intervallo senza refill
+            long long nsecs_intervallo = (long long)configurino.avg_refill_time * configurino.n_nano_secs;
+            usleep((__useconds_t)(nsecs_intervallo / 1000));
+
+            // Refill
+            sem_wait(sem_id, SEM_MUTEX_SHM);
+            int check = 0;
+
+            for(int j = 0; j < OPZIONI_PIATTI; j++)
+            {
+                if(mem->porzioni_primi_rimanenti[j] < configurino.max_porzioni_primi || mem->porzioni_secondi_rimanenti[j] < configurino.max_porzioni_secondi)
+                    check = 1;
+
+                mem->porzioni_primi_rimanenti[j] += configurino.avg_refill_primi;
+                if(mem->porzioni_primi_rimanenti[j] > configurino.max_porzioni_primi)
+                    mem->porzioni_primi_rimanenti[j] = configurino.max_porzioni_primi;
+
+                mem->porzioni_secondi_rimanenti[j] += configurino.avg_refill_secondi;
+                if(mem->porzioni_secondi_rimanenti[j] > configurino.max_porzioni_secondi)
+                    mem->porzioni_secondi_rimanenti[j] = configurino.max_porzioni_secondi;
+            }
+
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+
+            //Stampa solo se ha effettivamente refillato
+            if(check == 1)
+                printf("[RESPONSABILE] Passati 10 minuti, eseguo refill banconi \n");
+        }
+        /*long long nanosecondi_totali = 60*24*configurino.n_nano_secs;
         struct timespec tempo;
         tempo.tv_sec = nanosecondi_totali / 1000000000LL;  // Estrae i secondi interi
         tempo.tv_nsec = nanosecondi_totali % 1000000000LL; // Tiene solo il resto dei nanosecondi
 
         if(nanosleep(&tempo, NULL) != 0){
             ErrExit("[RESPONSABILE] Errore nello sleep");
-        }
+        }*/
+
         printf("[RESPONSABILE] Fine del giorno %d. Chiudo la mensa\n", giorno);
         for (int i = 0; i < processi_totali; i++) {
             sem_signal(sem_id, SEM_FINE_GIORNO);
