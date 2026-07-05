@@ -19,7 +19,7 @@
  */
 int prendi_piatto(int sem_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, int indice_piatto, const char* nome_piatto, MemoriaCondivisa *mem);
 
-int prendi_caffe(int sem_id, int* piatti_presi);
+int prendi_caffe(int sem_id, int* piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem);
 
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem);
 
@@ -42,6 +42,5 @@ void consumazione(int sem_id, int *piatti_presi);
  * @brief Assegna il ticket con 80% di probabilità
  */
 int assegna_ticket();
-
 
 #endif

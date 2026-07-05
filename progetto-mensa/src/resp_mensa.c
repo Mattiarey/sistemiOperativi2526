@@ -14,6 +14,7 @@
 #define PATH_CONFIG_FILE "../config/config_timeout.conf"
 #define PATH_OPERATORE "../bin/operatore"
 #define PATH_UTENTE "../bin/utente"
+#define PATH_MENU "../config/menu.txt"
 
 int main(int argc, char *argv[])
 {
@@ -41,6 +42,9 @@ int main(int argc, char *argv[])
     MemoriaCondivisa* mem = shared_memory_init(&configurino, &shm_id);
     int sem_id = semafori_init(&configurino);
     int msg_id = msgqueue_init();
+
+    leggi_menu(PATH_MENU, &mem->menu_mensa);
+    printf("[RESPONSABILE] Menu caricato: %d Primi, %d Secondi, %d Dolci/Caffè.\n", mem->menu_mensa.num_primi, mem->menu_mensa.num_secondi, mem->menu_mensa.num_dolci);
 
     stats statistiche_sim;
     memset(&statistiche_sim, 0, sizeof(stats));

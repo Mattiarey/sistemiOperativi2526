@@ -29,3 +29,6 @@ S:straccetti di pollo con verdure
 S:birbe
 S:fantasia di mare
 D:caffe
+D:panna cotta
+D:torta ai pinoli
+D:torta al limone

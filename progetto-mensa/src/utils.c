@@ -197,3 +197,49 @@ void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
         }
     }
 }
+
+void leggi_menu(const char *filename, Menu *menu){
+    FILE *file = fopen(filename, "r");
+    if (file == NULL) {
+        ErrExit("Errore durante l'apertura del file menu.txt");
+    }
+
+    menu->num_primi = 0;
+    menu->num_secondi = 0;
+    menu->num_dolci = 0;
+
+    char buffer[256];
+
+    while (fgets(buffer, sizeof(buffer), file) != NULL) {
+
+        buffer[strcspn(buffer, "\r\n")] = 0;
+
+        if (buffer[0] == '\0' || buffer[0] == '#') {
+            continue;
+        }
+
+        // il menù deve essere scritto chiave:valore
+        if (buffer[1] == ':') {
+            char tipo = buffer[0];
+            char *nome_piatto = buffer + 2;
+
+            // i piatti oltre a MAX_OPZ_MENU vengono ignorati
+            if (tipo == 'P' && menu->num_primi < MAX_OPZ_MENU) {
+                strncpy(menu->primi[menu->num_primi], nome_piatto, MAX_LEN_NOME - 1);
+                menu->primi[menu->num_primi][MAX_LEN_NOME - 1] = '\0';
+                menu->num_primi++;
+            } 
+            else if (tipo == 'S' && menu->num_secondi < MAX_OPZ_MENU) {
+                strncpy(menu->secondi[menu->num_secondi], nome_piatto, MAX_LEN_NOME - 1);
+                menu->secondi[menu->num_secondi][MAX_LEN_NOME - 1] = '\0';
+                menu->num_secondi++;
+            } 
+            else if (tipo == 'D' && menu->num_dolci < MAX_OPZ_MENU) {
+                strncpy(menu->dolci[menu->num_dolci], nome_piatto, MAX_LEN_NOME - 1);
+                menu->dolci[menu->num_dolci][MAX_LEN_NOME - 1] = '\0';
+                menu->num_dolci++;
+            }
+        }
+    }
+    fclose(file);
+}

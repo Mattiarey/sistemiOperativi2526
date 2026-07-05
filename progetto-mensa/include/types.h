@@ -14,6 +14,9 @@
     exit(EXIT_FAILURE); \
 } while (0)
 
+#define MAX_OPZ_MENU 10
+#define MAX_LEN_NOME 50
+
 // tipi delle stazioni nella mensa
 typedef enum {
     STAZIONE_PRIMI = 0,
@@ -48,5 +51,18 @@ typedef struct {
     float ricavo;
     float tempo_attesa_totale;
 }stats;
+
+// mi rendo conto che dichiarare degli array così non sia il massimo, ma credo
+// che impleementare la logica per degli array di lunghezza dinamica sia relativamente peggio
+typedef struct {
+    char primi[MAX_OPZ_MENU][MAX_LEN_NOME];
+    int num_primi;
+    
+    char secondi[MAX_OPZ_MENU][MAX_LEN_NOME];
+    int num_secondi;
+    
+    char dolci[MAX_OPZ_MENU][MAX_LEN_NOME];
+    int num_dolci;
+} Menu;
 
 #endif

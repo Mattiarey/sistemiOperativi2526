@@ -49,6 +49,7 @@ typedef struct
 
     int componenti_gruppo[MAX_GRUPPI];
     int arrivati_in_cassa[MAX_GRUPPI];
+    Menu menu_mensa;
 
     int ruolo_operatore[];
 } MemoriaCondivisa;

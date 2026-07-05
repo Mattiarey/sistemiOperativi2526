@@ -36,6 +36,8 @@ typedef enum{
 */
 void leggi_config(const char *nome, Configurazione *config);
 
+void leggi_menu(const char *filename, Menu *menu);
+
 /**
  * @brief funzione helper per far partire i processi utente e operatore
  * 

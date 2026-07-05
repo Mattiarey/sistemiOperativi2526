@@ -43,16 +43,16 @@ int main(int argc, char *argv[])
         clock_gettime(CLOCK_MONOTONIC, &inizio_attesa);
 
         // scelta del menu, per ora così, poi da menu.txt
-        int vuole_primo = 1, scelta_primo = rand() % OPZIONI_PIATTI;
-        int vuole_secondo = 1, scelta_secondo = rand() % OPZIONI_PIATTI;
-        int vuole_dolce_caffe = rand() % 2; 
+        int vuole_primo = 1, scelta_primo = rand() % mem->menu_mensa.num_primi;
+        int vuole_secondo = 1, scelta_secondo = rand() % mem->menu_mensa.num_secondi;
+        int vuole_dolce_caffe = rand() % 2, scelta_DC = rand() % mem->menu_mensa.num_dolci; 
 
         int piatti_presi = 0;
         int ha_rinunciato = 0;
 
         if (vuole_primo)
         {
-            vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, "PRIMO", mem);
+            vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, mem->menu_mensa.primi[scelta_primo], mem);
             
             if (vuole_primo == CHIUSURA_MENSA) {
                 ha_rinunciato = 1;
@@ -63,11 +63,11 @@ int main(int argc, char *argv[])
                 printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", getpid(), scelta_primo);
 
                 //  sostituire il 3 con qualcosa di meglio, macro o variabile
-                for(int i = 1; i <= 3; i++)
+                for(int i = 1; i <= mem->menu_mensa.num_primi; i++)
                 {
-                    int prossima_scelta = (scelta_primo + i) % OPZIONI_PIATTI;
+                    int prossima_scelta = (scelta_primo + i) % mem->menu_mensa.num_primi;
                     
-                    vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, "PRIMO", mem);
+                    vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, mem->menu_mensa.primi[prossima_scelta], mem);
 
                     if (vuole_primo == CHIUSURA_MENSA) {
                         ha_rinunciato = 1;
@@ -86,7 +86,7 @@ int main(int argc, char *argv[])
 
         if (!ha_rinunciato && vuole_secondo)
         {
-            vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, "SECONDO", mem);
+            vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, mem->menu_mensa.secondi[scelta_secondo], mem);
 
             if (vuole_secondo == CHIUSURA_MENSA) {
                 ha_rinunciato = 1;
@@ -96,11 +96,11 @@ int main(int argc, char *argv[])
             {
                 printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", getpid(), scelta_secondo);
 
-                for(int i = 1; i <= 3; i++)
+                for(int i = 1; i <= mem->menu_mensa.num_secondi; i++)
                 {
-                    int prossima_scelta = (scelta_secondo + i) % OPZIONI_PIATTI;
+                    int prossima_scelta = (scelta_secondo + i) % mem->menu_mensa.num_secondi;
                     
-                    vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, "SECONDO", mem);
+                    vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, mem->menu_mensa.secondi[prossima_scelta], mem);
 
                     if(vuole_secondo == EROGAZIONE_AVVENUTA)  
                         break;
@@ -111,10 +111,12 @@ int main(int argc, char *argv[])
         }
         
 
-        if (!ha_rinunciato && vuole_dolce_caffe)
-            // manca attesa
-            vuole_dolce_caffe = prendi_caffe(sem_id, &piatti_presi);
-        
+        if (!ha_rinunciato && vuole_dolce_caffe){
+            vuole_dolce_caffe = prendi_caffe(sem_id, &piatti_presi, mem->menu_mensa.dolci[scelta_DC], mem);
+            if(vuole_dolce_caffe == CHIUSURA_MENSA){
+                ha_rinunciato = 1;
+            }
+        }
         if (ha_rinunciato) 
         {
             printf("[UTENTE %d] La mensa ha chiuso mentre ero in coda. Abbandono.\n", getpid());

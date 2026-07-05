@@ -1,5 +1,13 @@
 #include "../include/supportUtente.h"
 
+/*
+*
+*
+*   DOBBIAMO RICORDARCI DI METTERE CHE GLI USLEEP NON SONO VALORI FISSI
+*   MA DIPENDONO DAI FILE CONFIG
+*
+*
+*/
 
 int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa *mem)
 {
@@ -33,14 +41,20 @@ int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rima
     }
 }
 
-int prendi_caffe(int sem_id, int *piatti_presi)
+int prendi_caffe(int sem_id, int *piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem)
 {
-    sem_wait(sem_id, SEM_STAZ_CAFFE);
-    printf("[UTENTE %d] Sta prendendo il CAFFE'...\n", getpid());
-    usleep(100000); // Finge di impiegarci del tempo
+    if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CAFFE, mem) == 0) {
+        return CHIUSURA_MENSA; 
+    }
+
+    printf("[UTENTE %d] Sta prendendo %s...\n", getpid(), nome_piatto);
+
+
+    usleep(100000); 
+
     (*piatti_presi)++;
     sem_signal(sem_id, SEM_STAZ_CAFFE);
-
+    
     return EROGAZIONE_AVVENUTA;
 }
 
