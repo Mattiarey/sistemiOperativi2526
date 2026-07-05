@@ -42,6 +42,11 @@ typedef struct
     int tavoli_liberi;
     stats statistiche_day;
 
+    long long n_nano_secs;
+    int avg_srvc_primi;
+    int avg_srvc_secondi;
+    int avg_srvc_coffee;
+
     // Segnali di stato
     int giorno_in_corso;
     int sim_attiva;

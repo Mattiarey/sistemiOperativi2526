@@ -43,4 +43,12 @@ void consumazione(int sem_id, int *piatti_presi);
  */
 int assegna_ticket();
 
+/**
+ * @brief Calcola il tempo medio di attesa in microsecondi, con la variazione richiesta.
+ * Formula: Tfinale = Tmedio + DEcasuale
+ * 
+ */
+unsigned int calcola_tempo_servizio(int tempo_medio_sec, int variazione_percentuale, MemoriaCondivisa *mem);
+
+
 #endif

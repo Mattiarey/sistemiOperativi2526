@@ -42,6 +42,13 @@ int main(int argc, char *argv[])
     MemoriaCondivisa* mem = shared_memory_init(&configurino, &shm_id);
     int sem_id = semafori_init(&configurino);
     int msg_id = msgqueue_init();
+    /*mem->sim_attiva = 1;
+    mem->mensa_aperta = 0;*/
+    // da mettere dentro init
+    mem->n_nano_secs = configurino.n_nano_secs;
+    mem->avg_srvc_primi = configurino.avg_srvc_primi;
+    mem->avg_srvc_secondi = configurino.avg_srvc_main_course;
+    mem->avg_srvc_coffee = configurino.avg_srvc_coffee;
 
     leggi_menu(PATH_MENU, &mem->menu_mensa);
     printf("[RESPONSABILE] Menu caricato: %d Primi, %d Secondi, %d Dolci/Caffè.\n", mem->menu_mensa.num_primi, mem->menu_mensa.num_secondi, mem->menu_mensa.num_dolci);

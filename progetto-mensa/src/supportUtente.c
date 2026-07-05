@@ -1,39 +1,38 @@
 #include "../include/supportUtente.h"
 
-/*
-*
-*
-*   DOBBIAMO RICORDARCI DI METTERE CHE GLI USLEEP NON SONO VALORI FISSI
-*   MA DIPENDONO DAI FILE CONFIG
-*
-*
-*/
-
 int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa *mem)
 {
-    // Decrementa i posti disponibili al bancone
     if (attendi_in_coda_non_bloccante(sem_id, sem_num, mem) == 0) {
-        return CHIUSURA_MENSA; // Ritorna -1
+        return CHIUSURA_MENSA; 
     }
-    // Occupiamo la SHM per operare sulle porzioni primi
+
     sem_wait(sem_id, SEM_MUTEX_SHM);
 
-    // Controlliamo che ci siano ancora porzioni disponibili
     if (porzioni_rimanenti[indice_piatto] > 0)
     {
         porzioni_rimanenti[indice_piatto]--;
         sem_signal(sem_id, SEM_MUTEX_SHM);
         printf("[UTENTE %d] Sta prendendo il %s...\n", getpid(), nome_piatto);
-        usleep(100000); // Finge di impiegarci del tempo
+
+
+        //printf("\n\n\n\nQUESTI SONO I TEMPI presi da configurino: %d %d %d\n\n\n\n", mem->avg_srvc_primi, mem->avg_srvc_secondi, mem->avg_srvc_coffee);
+
+        unsigned int tempo_attesa_us = 0;
+        if (sem_num == SEM_STAZ_PRIMI) {
+            tempo_attesa_us = calcola_tempo_servizio(mem->avg_srvc_primi, 50, mem);
+        } else if (sem_num == SEM_STAZ_SECONDI) {
+            tempo_attesa_us = calcola_tempo_servizio(mem->avg_srvc_secondi, 50, mem);
+        }
+        usleep(tempo_attesa_us); 
+
         (*piatti_presi)++;
-        // Porzione presa pk disponibile, liberiamo il posto al bancone
+
         sem_signal(sem_id, sem_num);
 
         return EROGAZIONE_AVVENUTA;
     }
     else
     {
-        // Porzioni finite, liberiamo posto al bancone e la SHM
         sem_signal(sem_id, SEM_MUTEX_SHM);
         sem_signal(sem_id, sem_num);
         printf("[UTENTE %d] Porzioni esaurite per il %s ... \n", getpid(), nome_piatto);
@@ -50,7 +49,7 @@ int prendi_caffe(int sem_id, int *piatti_presi, const char* nome_piatto, Memoria
     printf("[UTENTE %d] Sta prendendo %s...\n", getpid(), nome_piatto);
 
 
-    usleep(100000); 
+    usleep(calcola_tempo_servizio(mem->avg_srvc_coffee, 80, mem)); 
 
     (*piatti_presi)++;
     sem_signal(sem_id, SEM_STAZ_CAFFE);
@@ -144,4 +143,19 @@ int assegna_ticket()
         tipo_ticket = UTENTE_WO_TICKET;
 
     return tipo_ticket;
+}
+unsigned int calcola_tempo_servizio(int tempo_medio_sec, int variazione_percentuale, MemoriaCondivisa *mem) {
+    
+    long long media_ns = (long long)tempo_medio_sec * (mem->n_nano_secs / 60);
+    
+    long long variazione_max = (media_ns * variazione_percentuale) / 100;
+    
+    long long offset = 0;
+    if (variazione_max > 0) {
+        offset = (rand() % (variazione_max * 2 + 1)) - variazione_max;
+    }
+    
+    long long tempo_finale_ns = media_ns + offset;
+    
+    return (unsigned int)(tempo_finale_ns / 1000);
 }
