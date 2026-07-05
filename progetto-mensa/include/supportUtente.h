@@ -36,7 +36,7 @@ void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, 
 /**
  * @brief Trova un tavolo e consuma il pasto
  */
-void consumazione(int sem_id, int *piatti_presi);
+void consumazione(int sem_id, int *piatti_presi, MemoriaCondivisa* mem);
 
 /**
  * @brief Assegna il ticket con 80% di probabilità

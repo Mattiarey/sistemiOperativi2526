@@ -26,6 +26,7 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 * **Sincronizzazione Ottimizzata:** Sono state scritte funzioni wrapper per le operazioni sui semafori, prevenendo esplicitamente l'attesa attiva.
 * **Caso Esaurimento Scorte:** l'utente non termina più bruscamente ma prova con le alternative della stessa categoria (primi o secondi)
 * **Rifornimento Mensa:** aggiunta la logica di inizializzazione e di "refill" periodico delle porzioni per le stazioni dei primi e dei secondi piatti.
+* **Gestione Overload:** chiusura della simulazione se ci sono ancora utenti attivi alla fine di un giorno
 
 
 

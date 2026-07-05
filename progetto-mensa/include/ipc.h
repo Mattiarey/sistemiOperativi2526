@@ -40,6 +40,7 @@ typedef struct
     int porzioni_secondi_rimanenti[OPZIONI_PIATTI];
     // dolci/caffe infiniti
     int tavoli_liberi;
+    int utenti_in_coda;
     stats statistiche_day;
 
     long long n_nano_secs;

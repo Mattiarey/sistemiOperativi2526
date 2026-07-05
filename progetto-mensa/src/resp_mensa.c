@@ -187,12 +187,22 @@ int main(int argc, char *argv[])
         stampaStats(mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
         creaStatsTotali(mem->statistiche_day, &statistiche_sim);
         resetStats(&mem->statistiche_day);
+
+        if(mem->utenti_in_coda > configurino.overload_threshold)
+        {
+            printf("[RESPONSABILE] Fine simulazione per overload!\n");
+            mem->sim_attiva = 0;
+            break;
+        }
     }
 
 
-    // terminazione
-    printf("[RESPONSABILE] Giorni finiti, fine simulazione\n");
-    mem->sim_attiva = 0;
+    if(mem->sim_attiva != 0)
+    {
+        // terminazione
+        printf("[RESPONSABILE] Giorni finiti, fine simulazione\n");
+        mem->sim_attiva = 0;
+    }
 
 
     printf("[RESPONSABILE] Risveglio processi per terminazione...\n");

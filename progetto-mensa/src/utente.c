@@ -35,6 +35,10 @@ int main(int argc, char *argv[])
 
         printf("[UTENTE %d] Entrato in mensa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
 
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        mem->utenti_in_coda++;
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+
         // Definizione TICKET utente
         int tipo_ticket = assegna_ticket();
 
@@ -160,7 +164,7 @@ int main(int argc, char *argv[])
             float tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
                                     (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
 
-            consumazione(sem_id, &piatti_presi);
+            consumazione(sem_id, &piatti_presi, mem);
 
             // sezione critica
             sem_wait(sem_id, SEM_MUTEX_SHM);

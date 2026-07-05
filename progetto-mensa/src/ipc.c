@@ -49,6 +49,7 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
         mem->porzioni_secondi_rimanenti[i] = config->avg_refill_secondi;
     }
     mem->tavoli_liberi = config->nof_table_seats; // All'inizio la mensa è vuota
+    mem->utenti_in_coda = 0;
 
     // Inizializzazione delle statistiche totali
     memset(&mem->statistiche_day, 0, sizeof(stats));
