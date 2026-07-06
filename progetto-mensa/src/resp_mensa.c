@@ -1,14 +1,9 @@
 // File per il responsabile mensa
 // si chiama così però alla fine è il main
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h> // posix merda
 #include <sys/wait.h>
 #include <time.h>
 
 #include "../include/utils.h"
-#include "../include/types.h"
-#include "../include/ipc.h"
 #include "../include/statistiche.h"
 
 #define PATH_CONFIG_FILE "../config/config_timeout.conf"
