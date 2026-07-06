@@ -1,12 +1,4 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/types.h>
-#include <unistd.h>
-#include <stdbool.h>
-
 #include "../include/utils.h"
-#include "../include/types.h"
 
 //#define NUM_PARAMETRI_MAPPA 6
 

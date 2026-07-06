@@ -110,14 +110,14 @@ void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, 
     msg_da_inviare.pid_utente = getpid();
     msg_da_inviare.num_primi = vuole_primo;
     msg_da_inviare.num_secondi = vuole_secondo;
-    msg_da_inviare.num_caffe = vuole_caffe;
+    msg_da_inviare.num_coffee = vuole_caffe;
     msg_da_inviare.id_gruppo = id_gruppo;
     msg_da_inviare.tipo_ticket = tipo_ticket;
     msgqueue_send(msg_id, &msg_da_inviare);
 
     // In attesa della ricevuta
-    // MsgCassa ricevuta;
-    // msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);   !!!!!!!!!!!!!!!!!!!!!!
+    MsgCassa ricevuta;
+    msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);   /*!!!!!!!!!!!!!!!!!!!!!!*/
 
     usleep(100000); // Simuliamo il pagamento
     sem_signal(sem_id, SEM_STAZ_CASSA);

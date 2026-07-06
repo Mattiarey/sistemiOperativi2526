@@ -57,6 +57,10 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     mem->avg_srvc_coffee = config->avg_srvc_coffee;
     mem->sim_attiva = 1;
 
+    mem->price_primi = config->price_primi;
+    mem->price_secondi = config->price_secondi;
+    mem->price_coffee = config->price_coffee;
+
     // Inizializzazione delle statistiche totali
     memset(&mem->statistiche_day, 0, sizeof(stats));
 

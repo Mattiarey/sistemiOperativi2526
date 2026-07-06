@@ -27,6 +27,7 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 * **Caso Esaurimento Scorte:** l'utente non termina più bruscamente ma prova con le alternative della stessa categoria (primi o secondi)
 * **Rifornimento Mensa:** aggiunta la logica di inizializzazione e di "refill" periodico delle porzioni per le stazioni dei primi e dei secondi piatti.
 * **Gestione Overload:** chiusura della simulazione se ci sono ancora utenti attivi alla fine di un giorno
+* **Casssiere:** implementato il ruolo cassiere in operatore
 
 
 
@@ -60,6 +61,9 @@ Per scrivere tutto l'output su di un file fare semplicemente ./resp_mensa 2>1& |
 4. Capire perfettamente cosa fanno tutte quelle funzioni strane di libreria
 5. Check finale per vedere se tutte le cose che abbiamo semplificato comunque rispondano ai requisiti della consegna.
 6. Credo sia necessario controllare che vada bene avere un singolo contatore per i primi, secondi e dolci. In quanto tipi diversi di primi potrebbero aver bisogno di contatori diversi
+
+# COSE DA METTERE IN RELAZIONE (scelte)
+* **Gestione Dolci/Caffè:** Abbiamo gestito i dolci e il caffè come una categoria singola e non come due separate, pertanto hanno lo stesso prezzo (motivazione per relazione: in consegna non è specificato)
 
 
 ### Appunti interessanti capiti durante la realizzazione del progetto
