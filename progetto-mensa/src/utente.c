@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
 
         if (vuole_primo)
         {
-            vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, mem->menu_mensa.primi[scelta_primo], mem);
+            vuole_primo = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, mem->menu_mensa.primi[scelta_primo], mem);
             
             if (vuole_primo == CHIUSURA_MENSA) {
                 ha_rinunciato = 1;
@@ -71,7 +71,7 @@ int main(int argc, char *argv[])
                 {
                     int prossima_scelta = (scelta_primo + i) % mem->menu_mensa.num_primi;
                     
-                    vuole_primo = prendi_piatto(sem_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, mem->menu_mensa.primi[prossima_scelta], mem);
+                    vuole_primo = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, mem->menu_mensa.primi[prossima_scelta], mem);
 
                     if (vuole_primo == CHIUSURA_MENSA) {
                         ha_rinunciato = 1;
@@ -90,7 +90,7 @@ int main(int argc, char *argv[])
 
         if (!ha_rinunciato && vuole_secondo)
         {
-            vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, mem->menu_mensa.secondi[scelta_secondo], mem);
+            vuole_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, mem->menu_mensa.secondi[scelta_secondo], mem);
 
             if (vuole_secondo == CHIUSURA_MENSA) {
                 ha_rinunciato = 1;
@@ -104,7 +104,7 @@ int main(int argc, char *argv[])
                 {
                     int prossima_scelta = (scelta_secondo + i) % mem->menu_mensa.num_secondi;
                     
-                    vuole_secondo = prendi_piatto(sem_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, mem->menu_mensa.secondi[prossima_scelta], mem);
+                    vuole_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, mem->menu_mensa.secondi[prossima_scelta], mem);
 
                     if(vuole_secondo == EROGAZIONE_AVVENUTA)  
                         break;
@@ -116,7 +116,7 @@ int main(int argc, char *argv[])
         
 
         if (!ha_rinunciato && vuole_dolce_caffe){
-            vuole_dolce_caffe = prendi_caffe(sem_id, &piatti_presi, mem->menu_mensa.dolci[scelta_DC], mem);
+            vuole_dolce_caffe = prendi_caffe(msg_id, &piatti_presi, mem->menu_mensa.dolci[scelta_DC], mem);
             if(vuole_dolce_caffe == CHIUSURA_MENSA){
                 ha_rinunciato = 1;
             }
@@ -156,7 +156,7 @@ int main(int argc, char *argv[])
         {
             check_componenti_gruppo(sem_id, mem, indiceSpawn);
 
-            pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, indiceSpawn, tipo_ticket, sem_id, piatti_presi);
+            pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, indiceSpawn, tipo_ticket, sem_id, piatti_presi, mem);
 
             clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
             

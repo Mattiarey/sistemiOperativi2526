@@ -1,61 +1,100 @@
 #include "../include/supportUtente.h"
 
-int prendi_piatto(int sem_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa *mem)
+int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa* mem)
 {
-    if (attendi_in_coda_non_bloccante(sem_id, sem_num, mem) == 0) {
-        return CHIUSURA_MENSA; 
-    }
-
     sem_wait(sem_id, SEM_MUTEX_SHM);
 
     if (porzioni_rimanenti[indice_piatto] > 0)
     {
         porzioni_rimanenti[indice_piatto]--;
         sem_signal(sem_id, SEM_MUTEX_SHM);
-        printf("[UTENTE %d] Sta prendendo il %s...\n", getpid(), nome_piatto);
+        printf("[UTENTE %d] Ordinazione %s inviata, in attesa dell'operatore...\n", getpid(), nome_piatto);
 
+        MsgStazioni richiesta;
+        richiesta.pid_utente = getpid();
 
-        //printf("\n\n\n\nQUESTI SONO I TEMPI presi da configurino: %d %d %d\n\n\n\n", mem->avg_srvc_primi, mem->avg_srvc_secondi, mem->avg_srvc_coffee);
-
-        unsigned int tempo_attesa_us = 0;
         if (sem_num == SEM_STAZ_PRIMI) {
-            tempo_attesa_us = calcola_tempo_servizio(mem->avg_srvc_primi, 50, mem);
+            richiesta.mtype = MSGQUEUE_PRIMI_TYPE;
         } else if (sem_num == SEM_STAZ_SECONDI) {
-            tempo_attesa_us = calcola_tempo_servizio(mem->avg_srvc_secondi, 50, mem);
+            richiesta.mtype = MSGQUEUE_SECONDI_TYPE;
+        } else if (sem_num == SEM_STAZ_CAFFE) {
+            richiesta.mtype = MSGQUEUE_CAFFE_TYPE;
         }
-        usleep(tempo_attesa_us); 
 
-        (*piatti_presi)++;
+        msgqueue_send(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE);
 
-        sem_signal(sem_id, sem_num);
+        // --- INIZIO ATTESA NON BLOCCANTE ---
+        int ricevuto = 0;
+        while (mem->mensa_aperta) {
+            if (msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
+                ricevuto = 1;
+                break;
+            }
+            usleep(50000); // Polling per non affaticare la CPU
+        }
 
-        return EROGAZIONE_AVVENUTA;
+        // Controllo "fotofinish": se il piatto arriva un millisecondo prima della chiusura
+        if (!ricevuto && msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
+            ricevuto = 1;
+        }
+
+        if (ricevuto) {
+            (*piatti_presi)++;
+            return EROGAZIONE_AVVENUTA;
+        } else {
+            // Svuota eventuali piatti arrivati tardi per pulire la coda
+            while(msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
+            printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
+            return CHIUSURA_MENSA;
+        }
+        // --- FINE ATTESA NON BLOCCANTE ---
     }
     else
     {
         sem_signal(sem_id, SEM_MUTEX_SHM);
-        sem_signal(sem_id, sem_num);
         printf("[UTENTE %d] Porzioni esaurite per il %s ... \n", getpid(), nome_piatto);
+        
         return SCORTE_ESAURITE;
     }
 }
 
-int prendi_caffe(int sem_id, int *piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem)
+int prendi_caffe(int msg_id, int *piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem)
 {
-    if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CAFFE, mem) == 0) {
-        return CHIUSURA_MENSA; 
+    printf("[UTENTE %d] Ordinazione %s inviata, in attesa dell'operatore...\n", getpid(), nome_piatto);
+
+    MsgStazioni richiesta;
+    richiesta.pid_utente = getpid();
+    richiesta.mtype = MSGQUEUE_CAFFE_TYPE;
+
+    msgqueue_send(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE);
+
+    // --- INIZIO ATTESA NON BLOCCANTE ---
+    int ricevuto = 0;
+    while (mem->mensa_aperta) {
+        if (msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
+            ricevuto = 1;
+            break;
+        }
+        usleep(50000); // Polling per non affaticare la CPU
     }
 
-    printf("[UTENTE %d] Sta prendendo %s...\n", getpid(), nome_piatto);
+    // Controllo "fotofinish": se il caffè arriva un millisecondo prima della chiusura
+    if (!ricevuto && msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
+        ricevuto = 1;
+    }
 
-
-    usleep(calcola_tempo_servizio(mem->avg_srvc_coffee, 80, mem)); 
-
-    (*piatti_presi)++;
-    sem_signal(sem_id, SEM_STAZ_CAFFE);
-    
-    return EROGAZIONE_AVVENUTA;
+    if (ricevuto) {
+        (*piatti_presi)++;
+        return EROGAZIONE_AVVENUTA;
+    } else {
+        // Svuota eventuali caffè arrivati tardi per pulire la coda
+        while(msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
+        printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
+        return CHIUSURA_MENSA;
+    }
+    // --- FINE ATTESA NON BLOCCANTE ---
 }
+
 
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)
 {
@@ -98,7 +137,7 @@ void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
     }
 }
 
-void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi)
+void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem)
 {
     sem_wait(sem_id, SEM_STAZ_CASSA);
     printf("[UTENTE %d] È in cassa a pagare per %d piatti...\n", getpid(), piatti_presi);
@@ -112,11 +151,33 @@ void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, 
     msg_da_inviare.num_coffee = vuole_caffe;
     msg_da_inviare.id_gruppo = id_gruppo;
     msg_da_inviare.tipo_ticket = tipo_ticket;
-    msgqueue_send(msg_id, &msg_da_inviare);
+    msgqueue_send(msg_id, &msg_da_inviare, MSGCASSA_DATA_SIZE);
 
     // In attesa della ricevuta
+    //MsgCassa ricevuta;
+    //msgqueue_recv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, msg_da_inviare.pid_utente);   /*!!!!!!!!!!!!!!!!!!!!!!*/
+
+    // --- INIZIO ATTESA NON BLOCCANTE ---
     MsgCassa ricevuta;
-    msgqueue_recv(msg_id, &ricevuta, msg_da_inviare.pid_utente);   /*!!!!!!!!!!!!!!!!!!!!!!*/
+    int scontrino_ricevuto = 0;
+
+    while (mem->mensa_aperta) {
+        if (msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
+            scontrino_ricevuto = 1;
+            break;
+        }
+        usleep(50000);
+    }
+
+    if (!scontrino_ricevuto && msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
+        scontrino_ricevuto = 1;
+    }
+
+    if (!scontrino_ricevuto) {
+        while(msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
+        printf("[UTENTE %d] La mensa ha chiuso prima di ricevere lo scontrino!\n", getpid());
+    }
+    // --- FINE ATTESA NON BLOCCANTE ---
 
     usleep(100000); // Simuliamo il pagamento
     sem_signal(sem_id, SEM_STAZ_CASSA);

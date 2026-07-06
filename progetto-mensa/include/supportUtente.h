@@ -17,9 +17,9 @@
 /**
  * @brief Prende una porzione
  */
-int prendi_piatto(int sem_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, int indice_piatto, const char* nome_piatto, MemoriaCondivisa *mem);
+int prendi_piatto(int sem_id, int msg_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, int indice_piatto, const char* nome_piatto, MemoriaCondivisa *mem);
 
-int prendi_caffe(int sem_id, int* piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem);
+int prendi_caffe(int msg_id, int* piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem);
 
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem);
 
@@ -31,7 +31,7 @@ void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo);
 /**
  * @brief Comunica all'operatore di cassa tramite una coda di messaggi ed effettua il pagamento
  */
-void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi);
+void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem);
 
 /**
  * @brief Trova un tavolo e consuma il pasto

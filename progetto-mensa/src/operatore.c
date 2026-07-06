@@ -41,14 +41,68 @@ int main(int argc, char *argv[])
         {
             case RUOLO_PRIMI:
                 printf("[OPERATORE %d] Assegnato alla stazione PRIMI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+
+                sem_wait(sem_id, SEM_STAZ_PRIMI);
+                while (mem->mensa_aperta)
+                {
+                    MsgStazioni msg;
+
+                    if(msgrcv(msg_id, &msg, MSGSTAZIONI_DATA_SIZE, MSGQUEUE_PRIMI_TYPE, IPC_NOWAIT) != -1)
+                    {
+                        unsigned int tempo = calcola_tempo_servizio(mem->avg_srvc_primi, 50, mem);
+                        usleep(tempo);
+                        msg.mtype = msg.pid_utente;
+                        msgqueue_send(msg_id, &msg, MSGSTAZIONI_DATA_SIZE);
+                        printf("[OPERATORE %d] Piatto di PRIMI servito all'utente %d. (Giorno %d)\n", getpid(), msg.pid_utente, mem->giorno_in_corso);
+                    }
+                    else
+                        usleep(50000);
+                }
+                sem_signal(sem_id, SEM_STAZ_PRIMI);
                 break;
                 
             case RUOLO_SECONDI:
                 printf("[OPERATORE %d] Assegnato alla stazione SECONDI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+                
+                sem_wait(sem_id, SEM_STAZ_SECONDI);
+                while (mem->mensa_aperta)
+                {
+                    MsgStazioni msg;
+
+                    if(msgrcv(msg_id, &msg, MSGSTAZIONI_DATA_SIZE, MSGQUEUE_SECONDI_TYPE, IPC_NOWAIT) != -1)
+                    {
+                        unsigned int tempo = calcola_tempo_servizio(mem->avg_srvc_secondi, 50, mem);
+                        usleep(tempo);
+                        msg.mtype = msg.pid_utente;
+                        msgqueue_send(msg_id, &msg, MSGSTAZIONI_DATA_SIZE);
+                        printf("[OPERATORE %d] Piatto di SECONDI servito all'utente %d. (Giorno %d)\n", getpid(), msg.pid_utente, mem->giorno_in_corso);
+                    }
+                    else
+                        usleep(50000);
+                }
+                sem_signal(sem_id, SEM_STAZ_SECONDI);
                 break;
                 
             case RUOLO_COFFEE:
                 printf("[OPERATORE %d] Assegnato alla stazione CAFFE'. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+
+                sem_wait(sem_id, SEM_STAZ_CAFFE);
+                while (mem->mensa_aperta)
+                {
+                    MsgStazioni msg;
+
+                    if(msgrcv(msg_id, &msg, MSGSTAZIONI_DATA_SIZE, MSGQUEUE_CAFFE_TYPE, IPC_NOWAIT) != -1)
+                    {
+                        unsigned int tempo = calcola_tempo_servizio(mem->avg_srvc_coffee, 50, mem);
+                        usleep(tempo);
+                        msg.mtype = msg.pid_utente;
+                        msgqueue_send(msg_id, &msg, MSGSTAZIONI_DATA_SIZE);
+                        printf("[OPERATORE %d] CAFFE' servito all'utente %d. (Giorno %d)\n", getpid(), msg.pid_utente, mem->giorno_in_corso);
+                    }
+                    else
+                        usleep(50000);
+                }
+                sem_signal(sem_id, SEM_STAZ_CAFFE);
                 break;
                 
             case RUOLO_CASSA:
@@ -59,7 +113,7 @@ int main(int argc, char *argv[])
                 {
                     MsgCassa msg;
                     // Ricezione non bloccante, IPC_NOWAIT
-                    if (msgrcv(msg_id, &msg, MSGQUEUE_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1)
+                    if (msgrcv(msg_id, &msg, MSGCASSA_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1)
                     {
                         float totale = ((float)msg.num_primi * mem->price_primi) +  ((float)msg.num_secondi * mem->price_secondi) + ((float)msg.num_coffee * mem->price_coffee);
 
@@ -68,7 +122,7 @@ int main(int argc, char *argv[])
                         ricevuta.mtype = msg.pid_utente; // mtype = pid_utente
                         ricevuta.totale = totale;
 
-                        msgqueue_send(msg_id, &ricevuta);
+                        msgqueue_send(msg_id, &ricevuta, MSGCASSA_DATA_SIZE);
 
                         // Aggiornamento ricavo giornaliero
                         sem_wait(sem_id, SEM_MUTEX_SHM);

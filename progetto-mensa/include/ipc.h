@@ -9,8 +9,13 @@
 
 // message queue
 #define MSGQUEUE_REQUEST_TYPE 1L
+#define MSGQUEUE_PRIMI_TYPE 2L
+#define MSGQUEUE_SECONDI_TYPE 3L
+#define MSGQUEUE_CAFFE_TYPE 4L
+
 #define MSGQUEUE_RESPONSE_TYPE(pid) ((long)(pid))
-#define MSGQUEUE_DATA_SIZE (sizeof(MsgCassa) - sizeof(long))
+#define MSGCASSA_DATA_SIZE (sizeof(MsgCassa) - sizeof(long))
+#define MSGSTAZIONI_DATA_SIZE (sizeof(MsgStazioni) - sizeof(long))
 
 #define SEM_GRUPPI_START NUM_SEMAFORI
 #define MSG_READY_TYPE 99L
@@ -31,6 +36,14 @@ typedef struct
     float totale;
     int esito;
 } MsgCassa;
+
+typedef struct
+{
+    long mtype;
+    pid_t pid_utente;
+    int id_gruppo;
+    
+} MsgStazioni;
 
 // shared memory
 
@@ -112,9 +125,9 @@ int msgqueue_init(void);
 
 void msgqueue_del(int msg_id);
 
-void msgqueue_send(int msg_id, const MsgCassa *msg);
+void msgqueue_send(int msg_id, const void* msg, size_t data_size);
 
-void msgqueue_recv(int msg_id, MsgCassa *msg, long mtype);
+void msgqueue_recv(int msg_id, const void* msg, size_t data_size, long mtype);
 
 int semafori_init(Configurazione *config);
 

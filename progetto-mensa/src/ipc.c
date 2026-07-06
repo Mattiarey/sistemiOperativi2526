@@ -113,17 +113,17 @@ void msgqueue_del(int msg_id)
     }
 }
 
-void msgqueue_send(int msg_id, const MsgCassa *msg)
+void msgqueue_send(int msg_id, const void* msg, size_t data_size)
 {
-    if (msgsnd(msg_id, msg, MSGQUEUE_DATA_SIZE, 0) == -1)
+    if (msgsnd(msg_id, msg, data_size, 0) == -1)
     {
         ErrExit("Errore msgsnd sulla message queue");
     }
 }
 
-void msgqueue_recv(int msg_id, MsgCassa *msg, long mtype)
+void msgqueue_recv(int msg_id, const void* msg, size_t data_size, long mtype)
 {
-    if (msgrcv(msg_id, msg, MSGQUEUE_DATA_SIZE, mtype, 0) == -1)
+    if (msgrcv(msg_id, &msg, data_size, mtype, 0) == -1)
     {
         ErrExit("Errore msgrcv sulla message queue");
     }

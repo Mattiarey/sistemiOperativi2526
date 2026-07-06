@@ -6,9 +6,10 @@
 #include <unistd.h>
 #include <time.h>
 #include <sys/shm.h>
-#include "../include/utils.h"
-#include "../include/types.h"
-#include "../include/ipc.h"
+#include "utils.h"
+#include "types.h"
+#include "ipc.h"
+#include "supportUtente.h"
 
 
 #endif
