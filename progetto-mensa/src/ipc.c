@@ -55,6 +55,7 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     mem->avg_srvc_primi = config->avg_srvc_primi;
     mem->avg_srvc_secondi = config->avg_srvc_main_course;
     mem->avg_srvc_coffee = config->avg_srvc_coffee;
+    mem->sim_attiva = 1;
 
     // Inizializzazione delle statistiche totali
     memset(&mem->statistiche_day, 0, sizeof(stats));
@@ -133,21 +134,31 @@ int semafori_init(Configurazione *config)
 
     union semun arg;
 
-    // init semaforo sync a 0
+
+    // sincronizzazione
     arg.val = 0;
     if (semctl(sem_id, SEM_SYNC, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_SYNC");
-
-    // init mutex
+    if (semctl(sem_id, SEM_INIZIO_GIORNO, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_INIZIO_GIORNO");   
+    if (semctl(sem_id, SEM_FINE_GIORNO, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_FINE_GIORNO"); 
+    if (semctl(sem_id, SEM_GIORNO_CONCLUSO, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_GIORNO_CONCLUSO");
+    for (int i = SEM_GRUPPI_START; i < SEM_GRUPPI_START + MAX_GRUPPI; i++)
+    {
+        if (semctl(sem_id, i, SETVAL, arg) == -1)
+            ErrExit("Errore init semafori gruppi");
+    }
+    // mutex
     arg.val = 1;
     if (semctl(sem_id, SEM_MUTEX_SHM, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_MUTEX_SHM");
-
-    // init stazioni
+        
+    // risorse multiple
     arg.val = config->nof_wk_seats_primi;
     if (semctl(sem_id, SEM_STAZ_PRIMI, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_STAZ_PRIMI");
-
     arg.val = config->nof_wk_seats_secondi;
     if (semctl(sem_id, SEM_STAZ_SECONDI, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_STAZ_SECONDI");
@@ -160,24 +171,10 @@ int semafori_init(Configurazione *config)
     if (semctl(sem_id, SEM_STAZ_CASSA, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_STAZ_CASSA");
 
-    // init posti a sedere
     arg.val = config->nof_table_seats;
     if (semctl(sem_id, SEM_TAVOLI, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_TAVOLI");
-    arg.val = 0;
-    if (semctl(sem_id, SEM_INIZIO_GIORNO, SETVAL, arg) == -1)
-        ErrExit("Errore init SEM_INIZIO_GIORNO");
-    arg.val = 0;
-    if (semctl(sem_id, SEM_FINE_GIORNO, SETVAL, arg) == -1)
-        ErrExit("Errore init SEM_FINE_GIORNO");
-
-    // Inizializziamo a 0 i semafori dei gruppi
-    arg.val = 0;
-    for (int i = SEM_GRUPPI_START; i < SEM_GRUPPI_START + MAX_GRUPPI; i++)
-    {
-        if (semctl(sem_id, i, SETVAL, arg) == -1)
-            ErrExit("Errore init semafori gruppi");
-    }
+    
 
     printf("[IPC] Semafori inizializzati con successo. (ID: %d)\n", sem_id);
 

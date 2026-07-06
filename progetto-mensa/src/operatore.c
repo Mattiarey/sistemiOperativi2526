@@ -73,7 +73,8 @@ int main(int argc, char *argv[])
             default:
                 break;
         }
-        sem_wait(sem_id, SEM_FINE_GIORNO);
+        sem_signal(sem_id, SEM_GIORNO_CONCLUSO); // giorno finiti
+        sem_wait(sem_id, SEM_FINE_GIORNO); // si aspetta che inizi domani
         // Nella versione definitiva, qui dovrà essere implementato un ciclo per 
         // servire le richieste concorrenti degli utenti ed effettuare le pause
         // fino al termine della giornata lavorativa.

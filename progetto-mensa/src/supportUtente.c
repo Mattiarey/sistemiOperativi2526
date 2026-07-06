@@ -98,6 +98,7 @@ void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
     }
 }
 
+// ci sono un po' troppi parametri, conviene creare una struttura
 void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi)
 {
     sem_wait(sem_id, SEM_STAZ_CASSA);
@@ -122,14 +123,11 @@ void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, 
     sem_signal(sem_id, SEM_STAZ_CASSA);
 }
 
-void consumazione(int sem_id, int *piatti_presi, MemoriaCondivisa* mem)
+void consumazione(int sem_id, int *piatti_presi)
 {
     sem_wait(sem_id, SEM_TAVOLI); // Occupa 1 posto a sedere
     printf("[UTENTE %d] Si è seduto a mangiare!\n", getpid());
 
-    sem_wait(sem_id, SEM_MUTEX_SHM);
-    mem->utenti_in_coda--;
-    sem_signal(sem_id, SEM_MUTEX_SHM);
 
     // Mangia per un tempo proporzionale ai piatti (100ms a piatto in questa simulazione)
     usleep((unsigned int)(100000 * (*piatti_presi)));
