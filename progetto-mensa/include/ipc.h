@@ -96,6 +96,7 @@ typedef enum
     SEM_TAVOLI,
     SEM_INIZIO_GIORNO,
     SEM_FINE_GIORNO,
+    SEM_GIORNO_CONCLUSO,
 
     NUM_SEMAFORI
 } IndiceSemafori;

@@ -27,17 +27,13 @@ int main(int argc, char *argv[])
     while (mem->sim_attiva)
     {
         sem_wait(sem_id, SEM_INIZIO_GIORNO);
-        // ============== MENSA APERTA =====================
+        // MENSA APERTA
 
         // esce se la simulazione è terminata durante il ciclo
         if (!mem->sim_attiva)
             break;
 
         printf("[UTENTE %d] Entrato in mensa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
-
-        sem_wait(sem_id, SEM_MUTEX_SHM);
-        mem->utenti_in_coda++;
-        sem_signal(sem_id, SEM_MUTEX_SHM);
 
         // Definizione TICKET utente
         int tipo_ticket = assegna_ticket();
@@ -66,8 +62,7 @@ int main(int argc, char *argv[])
             {
                 printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", getpid(), scelta_primo);
 
-                //  sostituire il 3 con qualcosa di meglio, macro o variabile
-                for(int i = 1; i <= mem->menu_mensa.num_primi; i++)
+                for(int i = 1; i < mem->menu_mensa.num_primi; i++)
                 {
                     int prossima_scelta = (scelta_primo + i) % mem->menu_mensa.num_primi;
                     
@@ -86,6 +81,7 @@ int main(int argc, char *argv[])
                 printf("[UTENTE %d] Tutti i primi sono terminati, passo ai secondi. \n", getpid());
             }
         }
+        if (ha_rinunciato || vuole_primo == CHIUSURA_MENSA || vuole_primo == SCORTE_ESAURITE) vuole_primo = 0;
         
 
         if (!ha_rinunciato && vuole_secondo)
@@ -100,11 +96,16 @@ int main(int argc, char *argv[])
             {
                 printf("[UTENTE %d] Piatto %d terminato, cerco un'alternativa.. \n", getpid(), scelta_secondo);
 
-                for(int i = 1; i <= mem->menu_mensa.num_secondi; i++)
+                for(int i = 1; i < mem->menu_mensa.num_secondi; i++)
                 {
                     int prossima_scelta = (scelta_secondo + i) % mem->menu_mensa.num_secondi;
                     
                     vuole_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, mem->menu_mensa.secondi[prossima_scelta], mem);
+
+                    if (vuole_secondo == CHIUSURA_MENSA) {
+                        ha_rinunciato = 1;
+                        break;
+                    }
 
                     if(vuole_secondo == EROGAZIONE_AVVENUTA)  
                         break;
@@ -113,7 +114,7 @@ int main(int argc, char *argv[])
                 printf("[UTENTE %d] Tutti i secondi sono terminati, passo al dolce/caffè. \n", getpid());
             }
         }
-        
+        if (ha_rinunciato || vuole_secondo == CHIUSURA_MENSA || vuole_secondo == SCORTE_ESAURITE) vuole_secondo = 0;
 
         if (!ha_rinunciato && vuole_dolce_caffe){
             vuole_dolce_caffe = prendi_caffe(msg_id, &piatti_presi, mem->menu_mensa.dolci[scelta_DC], mem);
@@ -121,64 +122,66 @@ int main(int argc, char *argv[])
                 ha_rinunciato = 1;
             }
         }
+        if (ha_rinunciato || vuole_dolce_caffe == CHIUSURA_MENSA || vuole_dolce_caffe == SCORTE_ESAURITE) vuole_dolce_caffe = 0;
+
+        float tempo_trascorso = 0.0f;
+
         if (ha_rinunciato) 
         {
             printf("[UTENTE %d] La mensa ha chiuso mentre ero in coda. Abbandono.\n", getpid());
             
             clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
-            float tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
-                                    (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
+            tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
+                              (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
+            
             // sez crit
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.utenti_non_serviti++;
+            mem->statistiche_day.utenti_rinunciatari_coda++;
             mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
             sem_signal(sem_id, SEM_MUTEX_SHM);
             //
         }
-        // Caso ESAURIMENTO SCORTE
-        else if (piatti_presi == 0){
-
+        else if (piatti_presi == 0)
+        {
             clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
-            
-            float tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
-                                    (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
+            tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
+                              (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
 
+            
             fine_scorte(sem_id, indiceSpawn, mem);
 
-            // sezione critica
+            // sez crit
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
             sem_signal(sem_id, SEM_MUTEX_SHM);
             //
         }
-        
         else
         {
+            
             check_componenti_gruppo(sem_id, mem, indiceSpawn);
 
             pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, indiceSpawn, tipo_ticket, sem_id, piatti_presi, mem);
 
             clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
-            
-            // Calcolo del tempo trascorso in secondi (con la precisione dei decimali)
-            float tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
-                                    (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
+            tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
+                              (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
 
-            consumazione(sem_id, &piatti_presi, mem);
+            consumazione(sem_id, &piatti_presi);
 
-            // sezione critica
+            // sez crit
             sem_wait(sem_id, SEM_MUTEX_SHM);
-            
             mem->statistiche_day.utenti_serviti++;
             mem->statistiche_day.tot_primo += (unsigned int)vuole_primo;
             mem->statistiche_day.tot_secondo_contorno += (unsigned int)vuole_secondo;
             mem->statistiche_day.tot_dolce_caffe += (unsigned int)vuole_dolce_caffe;
             mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
-            
             sem_signal(sem_id, SEM_MUTEX_SHM);
             //
         }
-        sem_wait(sem_id, SEM_FINE_GIORNO);
+        sem_signal(sem_id, SEM_GIORNO_CONCLUSO); // giorno finiti
+        sem_wait(sem_id, SEM_FINE_GIORNO); // si aspetta che inizi domani
     }
 
     shmdt(mem);

@@ -73,10 +73,11 @@ int main(int argc, char *argv[])
         
         mem->giorno_in_corso = giorno;
 
-        for(int i = 0; i < OPZIONI_PIATTI; i++)
-        {
-            // ripristino porzioni
+        // ripristino porzioni
+        for(int i = 0; i < mem->menu_mensa.num_primi; i++) {
             mem->porzioni_primi_rimanenti[i] = configurino.avg_refill_primi;
+        }
+        for(int i = 0; i < mem->menu_mensa.num_secondi; i++) {
             mem->porzioni_secondi_rimanenti[i] = configurino.avg_refill_secondi;
         }
 
@@ -106,7 +107,7 @@ int main(int argc, char *argv[])
             }
 
             // sleep del refill
-            long long nsecs_intervallo = (long long)configurino.avg_refill_time * configurino.n_nano_secs;
+            long long nsecs_intervallo = (long long)tempo_refill_attuale * configurino.n_nano_secs;
             struct timespec tempo;
             tempo.tv_sec = nsecs_intervallo / 1000000000LL;  
             tempo.tv_nsec = nsecs_intervallo % 1000000000LL;
@@ -121,21 +122,24 @@ int main(int argc, char *argv[])
             sem_wait(sem_id, SEM_MUTEX_SHM);
             int check = 0;
 
-            for(int j = 0; j < OPZIONI_PIATTI; j++)
-            {
-                if(mem->porzioni_primi_rimanenti[j] < configurino.max_porzioni_primi || mem->porzioni_secondi_rimanenti[j] < configurino.max_porzioni_secondi)
-                    check = 1;
-
+            // Refill Primi
+            for(int j = 0; j < mem->menu_mensa.num_primi; j++) {
+                if(mem->porzioni_primi_rimanenti[j] < configurino.max_porzioni_primi) check = 1;
+                
                 mem->porzioni_primi_rimanenti[j] += configurino.avg_refill_primi;
-
                 if(mem->porzioni_primi_rimanenti[j] > configurino.max_porzioni_primi)
                     mem->porzioni_primi_rimanenti[j] = configurino.max_porzioni_primi;
+            }
 
+            // Refill Secondi
+            for(int j = 0; j < mem->menu_mensa.num_secondi; j++) {
+                if(mem->porzioni_secondi_rimanenti[j] < configurino.max_porzioni_secondi) check = 1;
+                
                 mem->porzioni_secondi_rimanenti[j] += configurino.avg_refill_secondi;
-
                 if(mem->porzioni_secondi_rimanenti[j] > configurino.max_porzioni_secondi)
                     mem->porzioni_secondi_rimanenti[j] = configurino.max_porzioni_secondi;
             }
+
             sem_signal(sem_id, SEM_MUTEX_SHM);
             //
 
@@ -157,7 +161,7 @@ int main(int argc, char *argv[])
         printf("[RESPONSABILE] Fine del giorno %d. Chiudo la mensa\n", giorno);
         mem->mensa_aperta = 0;
         for (int i = 0; i < processi_totali; i++) {
-            sem_signal(sem_id, SEM_FINE_GIORNO);
+            sem_wait(sem_id, SEM_GIORNO_CONCLUSO);
         }
 
 
@@ -165,21 +169,31 @@ int main(int argc, char *argv[])
 
         mem->statistiche_day.avanzati_primo = 0;
         mem->statistiche_day.avanzati_secondo_contorno = 0;
-        for(int j = 0; j < OPZIONI_PIATTI; j++) {
+
+        for(int j = 0; j < mem->menu_mensa.num_primi; j++) {
             mem->statistiche_day.avanzati_primo += (unsigned int)mem->porzioni_primi_rimanenti[j];
+        }
+        for(int j = 0; j < mem->menu_mensa.num_secondi; j++) {
             mem->statistiche_day.avanzati_secondo_contorno += (unsigned int)mem->porzioni_secondi_rimanenti[j];
         }
 
 
         stampaStats(mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
+
+        if(mem->statistiche_day.utenti_rinunciatari_coda > configurino.overload_threshold)
+        {
+            printf("[RESPONSABILE] SOGLIA SUPERATA: Fine simulazione per overload di utenti in coda\n");
+            mem->sim_attiva = 0;
+            creaStatsTotali(mem->statistiche_day, &statistiche_sim);
+            break; 
+        }
+
         creaStatsTotali(mem->statistiche_day, &statistiche_sim);
         resetStats(&mem->statistiche_day);
 
-        if(mem->utenti_in_coda > configurino.overload_threshold)
-        {
-            printf("[RESPONSABILE] Fine simulazione per overload!\n");
-            mem->sim_attiva = 0;
-            break;
+        // ok, si  può partire con il giorno dopo
+        for (int i = 0; i < processi_totali; i++) {
+            sem_signal(sem_id, SEM_FINE_GIORNO);
         }
     }
 
