@@ -3,9 +3,9 @@
 
 int main(int argc, char *argv[])
 {
-    if (argc < 6)
+    if (argc < 5)
     {
-        fprintf(stderr, "Uso: %s <shm_id> <sem_id> <msg_id> <indice> <ruolo_testuale>\n", argv[0]);
+        fprintf(stderr, "Uso: %s <shm_id> <sem_id> <msg_id> <indice>\n", argv[0]);
         exit(EXIT_FAILURE);
     }
 

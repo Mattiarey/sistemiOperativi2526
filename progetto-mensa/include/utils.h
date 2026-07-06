@@ -46,9 +46,8 @@ void leggi_menu(const char *filename, Menu *menu);
  * @param sem_id id semafori
  * @param msg_id id message queue
  * @param indice numero dell'entità
- * @param ruolo usare questo paramentro solo quando va spawnato un operatore
  */
-void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice, const char *ruolo);
+void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice);
 
 void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem);
 

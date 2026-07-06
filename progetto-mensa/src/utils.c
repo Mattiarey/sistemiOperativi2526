@@ -11,7 +11,7 @@
 //#define NUM_PARAMETRI_MAPPA 6
 
 
-void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice, const char *ruolo)
+void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice)
 {
     pid_t pid = fork();
     if (pid == -1)
@@ -26,7 +26,7 @@ void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice
         char msg_buf[32];
         char idx_buf[32];
 
-        // traduto gli int in "string", siccome gli ergv devono essere stringhe
+        // traduto gli int in "string", siccome gli argv devono essere stringhe
         if (snprintf(shm_buf, sizeof(shm_buf), "%d", shm_id) < 0 ||
             snprintf(sem_buf, sizeof(sem_buf), "%d", sem_id) < 0 ||
             snprintf(msg_buf, sizeof(msg_buf), "%d", msg_id) < 0 ||
@@ -41,7 +41,6 @@ void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice
             sem_buf,
             msg_buf,
             idx_buf,
-            (char *)ruolo,
             NULL
         };
 

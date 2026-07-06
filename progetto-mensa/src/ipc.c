@@ -50,6 +50,11 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     }
     mem->tavoli_liberi = config->nof_table_seats; // All'inizio la mensa è vuota
     mem->utenti_in_coda = 0;
+    
+    mem->n_nano_secs = config->n_nano_secs;
+    mem->avg_srvc_primi = config->avg_srvc_primi;
+    mem->avg_srvc_secondi = config->avg_srvc_main_course;
+    mem->avg_srvc_coffee = config->avg_srvc_coffee;
 
     // Inizializzazione delle statistiche totali
     memset(&mem->statistiche_day, 0, sizeof(stats));
