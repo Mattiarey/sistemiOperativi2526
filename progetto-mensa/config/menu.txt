@@ -28,7 +28,10 @@ S:spezzatino di maiale
 S:straccetti di pollo con verdure
 S:birbe
 S:fantasia di mare
-D:caffe
+D:caffe normale
+D:caffe decaffeinato
+D:ginseng
+D:caffe macchiato
 D:panna cotta
 D:torta ai pinoli
 D:torta al limone

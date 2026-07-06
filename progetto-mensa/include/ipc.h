@@ -26,7 +26,7 @@ typedef struct
     int id_gruppo;
     int num_primi;
     int num_secondi;
-    int num_caffe;
+    int num_coffee;
     TipoUtente tipo_ticket;
     float totale;
     int esito;
@@ -47,6 +47,11 @@ typedef struct
     int avg_srvc_primi;
     int avg_srvc_secondi;
     int avg_srvc_coffee;
+
+    // Prezzi, per  ora presuppongo che i prezzi siano fissi divisi per categoria
+    float price_primi;
+    float price_secondi;
+    float price_coffee;
 
     // Segnali di stato
     int giorno_in_corso;

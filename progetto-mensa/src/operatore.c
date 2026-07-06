@@ -54,16 +54,33 @@ int main(int argc, char *argv[])
             case RUOLO_CASSA:
                 printf("[OPERATORE %d] Assegnato alla CASSA. Giorno %d.\n", getpid(), mem->giorno_in_corso);
                 
-                // NOTA PER IL TEST: Gli utenti si bloccheranno sulla msgrcv in attesa della ricevuta.
-                // Questa è una bozza di risposta non bloccante per sbloccare la loro esecuzione durante i test.
-                
-                MsgCassa msg;
-                if (msgrcv(msg_id, &msg, MSGQUEUE_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1) {
-                    MsgCassa ricevuta;
-                    ricevuta.mtype = msg.pid_utente;
-                    msgqueue_send(msg_id, &ricevuta);
+                // Il cassiere lavora finché la mensa è aperta
+                while (mem->mensa_aperta)
+                {
+                    MsgCassa msg;
+                    // Ricezione non bloccante, IPC_NOWAIT
+                    if (msgrcv(msg_id, &msg, MSGQUEUE_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1)
+                    {
+                        float totale = ((float)msg.num_primi * mem->price_primi) +  ((float)msg.num_secondi * mem->price_secondi) + ((float)msg.num_coffee * mem->price_coffee);
+
+                        // Creazione ricevuta
+                        MsgCassa ricevuta;
+                        ricevuta.mtype = msg.pid_utente; // mtype = pid_utente
+                        ricevuta.totale = totale;
+
+                        msgqueue_send(msg_id, &ricevuta);
+
+                        // Aggiornamento ricavo giornaliero
+                        sem_wait(sem_id, SEM_MUTEX_SHM);
+                        mem->statistiche_day.ricavo += totale;
+                        sem_signal(sem_id, SEM_MUTEX_SHM);
+
+                        printf("[CASSIERE %d] Scontrino di %.2f € emesso per l'utente %d\n", getpid(), totale, msg.pid_utente);
+                    }
+                    else
+                        usleep(50000);
                 }
-                
+                printf("[CASSIERE %d] Fine turno cassa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
                 break;
                 
             case RUOLO_NON_ASSEGNATO:
