@@ -222,6 +222,9 @@ int main(int argc, char *argv[])
                     // Ricezione non bloccante, IPC_NOWAIT
                     if (msgrcv(msg_id, &msg, MSGCASSA_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1)
                     {
+                        unsigned int tempo = calcola_tempo_servizio(mem->avg_srvc_cassa, 50, mem);
+                        usleep(tempo);
+
                         float totale = ((float)msg.num_primi * mem->price_primi) +  ((float)msg.num_secondi * mem->price_secondi) + ((float)msg.num_coffee * mem->price_coffee);
 
                         // Creazione ricevuta

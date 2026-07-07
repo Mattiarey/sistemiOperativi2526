@@ -60,6 +60,7 @@ typedef struct
     int avg_srvc_primi;
     int avg_srvc_secondi;
     int avg_srvc_coffee;
+    int avg_srvc_cassa;
 
     // Prezzi, per  ora presuppongo che i prezzi siano fissi divisi per categoria
     float price_primi;

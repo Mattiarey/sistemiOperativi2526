@@ -55,6 +55,7 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     mem->avg_srvc_primi = config->avg_srvc_primi;
     mem->avg_srvc_secondi = config->avg_srvc_main_course;
     mem->avg_srvc_coffee = config->avg_srvc_coffee;
+    mem->avg_srvc_cassa = config->avg_srvc_cassa;
     mem->sim_attiva = 1;
 
     mem->price_primi = config->price_primi;
