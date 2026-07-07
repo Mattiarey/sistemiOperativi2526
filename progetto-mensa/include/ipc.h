@@ -100,6 +100,7 @@ typedef enum
     SEM_INIZIO_GIORNO,
     SEM_FINE_GIORNO,
     SEM_GIORNO_CONCLUSO,
+    SEM_LETTORE_TICKET,
 
     NUM_SEMAFORI
 } IndiceSemafori;
@@ -146,5 +147,7 @@ void sem_signal(int sem_id, int sem_num);
  * 
  */
 int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem);
+
+int attendi_messaggio_non_bloccante(int msg_id, void *msg_ptr, size_t msg_size, long mtype, MemoriaCondivisa *mem);
 
 #endif
