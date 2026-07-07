@@ -187,6 +187,11 @@ void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
             mem->ruolo_operatore[worker_corrente++] = ruoli_enum[i];
         }
     }
+
+    mem->operatori_attivi[RUOLO_PRIMI] = assegnati[0];
+    mem->operatori_attivi[RUOLO_SECONDI] = assegnati[1];
+    mem->operatori_attivi[RUOLO_COFFEE] = assegnati[2];
+    mem->operatori_attivi[RUOLO_CASSA] = assegnati[3];
 }
 
 void leggi_menu(const char *filename, Menu *menu){

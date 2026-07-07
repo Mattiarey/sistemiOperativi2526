@@ -42,7 +42,7 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
         ErrExit("Errore durante attach alla memoria condivisa (funzione shmat)");
 
     // Inizializzazione dello stato fisico della mensa
-    for(int i = 0; i < OPZIONI_PIATTI; i++)
+    for(int i = 0; i < NUM_STAZIONI; i++)
     {
 
         mem->porzioni_primi_rimanenti[i] = config->avg_refill_primi;
@@ -60,6 +60,8 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     mem->price_primi = config->price_primi;
     mem->price_secondi = config->price_secondi;
     mem->price_coffee = config->price_coffee;
+
+    mem->max_pause = config->nof_pause;
 
     // Inizializzazione delle statistiche totali
     memset(&mem->statistiche_day, 0, sizeof(stats));

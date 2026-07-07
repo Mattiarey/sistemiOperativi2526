@@ -23,7 +23,7 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
 
         msgqueue_send(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE);
 
-        // --- INIZIO ATTESA NON BLOCCANTE ---
+        // Inizio attesa non bloccante
         int ricevuto = 0;
         while (mem->mensa_aperta) {
             if (msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
@@ -33,7 +33,7 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
             usleep(50000); // Polling per non affaticare la CPU
         }
 
-        // Controllo "fotofinish": se il piatto arriva un millisecondo prima della chiusura
+        // Controllo se il piatto arriva un millisecondo prima della chiusura
         if (!ricevuto && msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
             ricevuto = 1;
         }
@@ -47,7 +47,7 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
             printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
             return CHIUSURA_MENSA;
         }
-        // --- FINE ATTESA NON BLOCCANTE ---
+        // Fine attesa non bloccante
     }
     else
     {
@@ -68,7 +68,7 @@ int prendi_caffe(int msg_id, int *piatti_presi, const char* nome_piatto, Memoria
 
     msgqueue_send(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE);
 
-    // --- INIZIO ATTESA NON BLOCCANTE ---
+    // Inizio attesa non bloccante
     int ricevuto = 0;
     while (mem->mensa_aperta) {
         if (msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
@@ -78,7 +78,7 @@ int prendi_caffe(int msg_id, int *piatti_presi, const char* nome_piatto, Memoria
         usleep(50000); // Polling per non affaticare la CPU
     }
 
-    // Controllo "fotofinish": se il caffè arriva un millisecondo prima della chiusura
+    // Controllo se il caffè arriva un millisecondo prima della chiusura
     if (!ricevuto && msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1) {
         ricevuto = 1;
     }
@@ -92,7 +92,7 @@ int prendi_caffe(int msg_id, int *piatti_presi, const char* nome_piatto, Memoria
         printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
         return CHIUSURA_MENSA;
     }
-    // --- FINE ATTESA NON BLOCCANTE ---
+    // Fine attesa non bloccante
 }
 
 

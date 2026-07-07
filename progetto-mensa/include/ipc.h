@@ -22,7 +22,7 @@
 
 #define MAX_GRUPPI 100
 
-#define OPZIONI_PIATTI 4
+#define NUM_STAZIONI 4
 
 typedef struct
 {
@@ -49,8 +49,8 @@ typedef struct
 
 typedef struct
 {
-    int porzioni_primi_rimanenti[OPZIONI_PIATTI];
-    int porzioni_secondi_rimanenti[OPZIONI_PIATTI];
+    int porzioni_primi_rimanenti[NUM_STAZIONI];
+    int porzioni_secondi_rimanenti[NUM_STAZIONI];
     // dolci/caffe infiniti
     int tavoli_liberi;
     int utenti_in_coda;
@@ -73,6 +73,8 @@ typedef struct
 
     int componenti_gruppo[MAX_GRUPPI];
     int arrivati_in_cassa[MAX_GRUPPI];
+    int operatori_attivi[NUM_STAZIONI];
+    int max_pause;
     Menu menu_mensa;
 
     int ruolo_operatore[];

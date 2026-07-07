@@ -31,6 +31,8 @@ int main(int argc, char *argv[])
     {
         sem_wait(sem_id, SEM_INIZIO_GIORNO);
 
+        int counter_pause_fatte = 0;
+
         // controllo se la simulazione è terminata mentre il processo era bloccato
         if (!mem->sim_attiva)
             break;
@@ -56,7 +58,42 @@ int main(int argc, char *argv[])
                         printf("[OPERATORE %d] Piatto di PRIMI servito all'utente %d. (Giorno %d)\n", getpid(), msg.pid_utente, mem->giorno_in_corso);
                     }
                     else
-                        usleep(50000);
+                    {
+                        int in_pausa = 0;
+
+                        // Per controllare se si può fare la pausa
+                        sem_wait(sem_id, SEM_MUTEX_SHM);
+
+                        if (counter_pause_fatte < mem->max_pause && mem->operatori_attivi[mio_ruolo] > 1)
+                        {
+                            // Si può fare la pausa
+                            mem->operatori_attivi[mio_ruolo]--;
+                            mem->statistiche_day.tot_pause++;
+                            counter_pause_fatte++;
+                            in_pausa = 1;
+                            printf("[OPERATORE %d] Vado in pausa! (Pausa %d di %d). Colleghi rimasti: %d\n", getpid(), counter_pause_fatte, mem->max_pause, mem->operatori_attivi[mio_ruolo]);
+                        }
+
+                        sem_signal(sem_id, SEM_MUTEX_SHM); 
+
+                        if (in_pausa)
+                        {
+                            // Simulazione pausa
+                            usleep(500000);
+
+                            // Rientro dalla pausa
+                            sem_wait(sem_id, SEM_MUTEX_SHM);
+                            mem->operatori_attivi[mio_ruolo]++;
+                            sem_signal(sem_id, SEM_MUTEX_SHM);
+
+                            printf("[OPERATORE %d] Fine pausa. Torno al bancone. Colleghi attivi: %d\n", getpid(), mem->operatori_attivi[mio_ruolo]);
+                        }
+                        else
+                        {
+                            // No pausa
+                            usleep(50000);
+                        }
+                    }
                 }
                 sem_signal(sem_id, SEM_STAZ_PRIMI);
                 break;
@@ -78,7 +115,42 @@ int main(int argc, char *argv[])
                         printf("[OPERATORE %d] Piatto di SECONDI servito all'utente %d. (Giorno %d)\n", getpid(), msg.pid_utente, mem->giorno_in_corso);
                     }
                     else
-                        usleep(50000);
+                    {
+                        int in_pausa = 0;
+
+                        // Per controllare se si può fare la pausa
+                        sem_wait(sem_id, SEM_MUTEX_SHM);
+
+                        if (counter_pause_fatte < mem->max_pause && mem->operatori_attivi[mio_ruolo] > 1)
+                        {
+                            // Si può fare la pausa
+                            mem->operatori_attivi[mio_ruolo]--;
+                            mem->statistiche_day.tot_pause++;
+                            counter_pause_fatte++;
+                            in_pausa = 1;
+                            printf("[OPERATORE %d] Vado in pausa! (Pausa %d di %d). Colleghi rimasti: %d\n", getpid(), counter_pause_fatte, mem->max_pause, mem->operatori_attivi[mio_ruolo]);
+                        }
+
+                        sem_signal(sem_id, SEM_MUTEX_SHM); 
+
+                        if (in_pausa)
+                        {
+                            // Simulazione pausa
+                            usleep(500000);
+
+                            // Rientro dalla pausa
+                            sem_wait(sem_id, SEM_MUTEX_SHM);
+                            mem->operatori_attivi[mio_ruolo]++;
+                            sem_signal(sem_id, SEM_MUTEX_SHM);
+
+                            printf("[OPERATORE %d] Fine pausa. Torno al bancone. Colleghi attivi: %d\n", getpid(), mem->operatori_attivi[mio_ruolo]);
+                        }
+                        else
+                        {
+                            // No pausa
+                            usleep(50000);
+                        }
+                    }
                 }
                 sem_signal(sem_id, SEM_STAZ_SECONDI);
                 break;
@@ -100,7 +172,42 @@ int main(int argc, char *argv[])
                         printf("[OPERATORE %d] CAFFE' servito all'utente %d. (Giorno %d)\n", getpid(), msg.pid_utente, mem->giorno_in_corso);
                     }
                     else
-                        usleep(50000);
+                    {
+                        int in_pausa = 0;
+
+                        // Per controllare se si può fare la pausa
+                        sem_wait(sem_id, SEM_MUTEX_SHM);
+
+                        if (counter_pause_fatte < mem->max_pause && mem->operatori_attivi[mio_ruolo] > 1)
+                        {
+                            // Si può fare la pausa
+                            mem->operatori_attivi[mio_ruolo]--;
+                            mem->statistiche_day.tot_pause++;
+                            counter_pause_fatte++;
+                            in_pausa = 1;
+                            printf("[OPERATORE %d] Vado in pausa! (Pausa %d di %d). Colleghi rimasti: %d\n", getpid(), counter_pause_fatte, mem->max_pause, mem->operatori_attivi[mio_ruolo]);
+                        }
+
+                        sem_signal(sem_id, SEM_MUTEX_SHM); 
+
+                        if (in_pausa)
+                        {
+                            // Simulazione pausa
+                            usleep(500000);
+
+                            // Rientro dalla pausa
+                            sem_wait(sem_id, SEM_MUTEX_SHM);
+                            mem->operatori_attivi[mio_ruolo]++;
+                            sem_signal(sem_id, SEM_MUTEX_SHM);
+
+                            printf("[OPERATORE %d] Fine pausa. Torno al bancone. Colleghi attivi: %d\n", getpid(), mem->operatori_attivi[mio_ruolo]);
+                        }
+                        else
+                        {
+                            // No pausa
+                            usleep(50000);
+                        }
+                    }
                 }
                 sem_signal(sem_id, SEM_STAZ_CAFFE);
                 break;
@@ -132,7 +239,42 @@ int main(int argc, char *argv[])
                         printf("[CASSIERE %d] Scontrino di %.2f € emesso per l'utente %d\n", getpid(), totale, msg.pid_utente);
                     }
                     else
-                        usleep(50000);
+                    {
+                        int in_pausa = 0;
+
+                        // Per controllare se si può fare la pausa
+                        sem_wait(sem_id, SEM_MUTEX_SHM);
+
+                        if (counter_pause_fatte < mem->max_pause && mem->operatori_attivi[mio_ruolo] > 1)
+                        {
+                            // Si può fare la pausa
+                            mem->operatori_attivi[mio_ruolo]--;
+                            mem->statistiche_day.tot_pause++;
+                            counter_pause_fatte++;
+                            in_pausa = 1;
+                            printf("[OPERATORE %d] Vado in pausa! (Pausa %d di %d). Colleghi rimasti: %d\n", getpid(), counter_pause_fatte, mem->max_pause, mem->operatori_attivi[mio_ruolo]);
+                        }
+
+                        sem_signal(sem_id, SEM_MUTEX_SHM); 
+
+                        if (in_pausa)
+                        {
+                            // Simulazione pausa
+                            usleep(500000);
+
+                            // Rientro dalla pausa
+                            sem_wait(sem_id, SEM_MUTEX_SHM);
+                            mem->operatori_attivi[mio_ruolo]++;
+                            sem_signal(sem_id, SEM_MUTEX_SHM);
+
+                            printf("[OPERATORE %d] Fine pausa. Torno al bancone. Colleghi attivi: %d\n", getpid(), mem->operatori_attivi[mio_ruolo]);
+                        }
+                        else
+                        {
+                            // No pausa
+                            usleep(50000);
+                        }
+                    }
                 }
                 printf("[CASSIERE %d] Fine turno cassa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
                 break;
