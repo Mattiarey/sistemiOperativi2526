@@ -33,16 +33,16 @@ int main(int argc, char *argv[])
         if (!mem->sim_attiva)
             break;
 
-        printf("[UTENTE %d] Iniziato il giorno %d.\n", getpid(), mem->giorno_in_corso);
+        //printf("[UTENTE %d] Iniziato il giorno %d.\n", getpid(), mem->giorno_in_corso);
 
-        // Definizione TICKET utente
+        
         int tipo_ticket = assegna_ticket();
 
         // inizio attesa
         struct timespec inizio_attesa, fine_attesa;
         clock_gettime(CLOCK_MONOTONIC, &inizio_attesa);
 
-        // scelta del menu, per ora così, poi da menu.txt
+        // scelta del menu
         int vuole_primo = 1, scelta_primo = rand() % mem->menu_mensa.num_primi;
         int vuole_secondo = 1, scelta_secondo = rand() % mem->menu_mensa.num_secondi;
         int vuole_dolce_caffe = rand() % 2, scelta_DC = rand() % mem->menu_mensa.num_dolci; 
@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
 
             else if(vuole_primo == SCORTE_ESAURITE)
             {
-                printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_primo);
+                //printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_primo);
 
                 for(int i = 1; i < mem->menu_mensa.num_primi; i++)
                 {
@@ -77,8 +77,8 @@ int main(int argc, char *argv[])
                         break;
                 }
 
-                if(vuole_primo == SCORTE_ESAURITE)
-                printf("[UTENTE %d] Tutti i primi terminati, si passa ai secondi. \n", getpid());
+                //if(vuole_primo == SCORTE_ESAURITE)
+                //printf("[UTENTE %d] Tutti i primi terminati, si passa ai secondi. \n", getpid());
             }
         }
         if (ha_rinunciato || vuole_primo == CHIUSURA_MENSA || vuole_primo == SCORTE_ESAURITE) vuole_primo = 0;
@@ -94,7 +94,7 @@ int main(int argc, char *argv[])
 
             else if(vuole_secondo == SCORTE_ESAURITE)
             {
-                printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_secondo);
+                //printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_secondo);
 
                 for(int i = 1; i < mem->menu_mensa.num_secondi; i++)
                 {
@@ -110,8 +110,8 @@ int main(int argc, char *argv[])
                     if(vuole_secondo == EROGAZIONE_AVVENUTA)  
                         break;
                 }
-                if(vuole_secondo == SCORTE_ESAURITE)
-                printf("[UTENTE %d] Tutti i secondi terminati, si passa al dolce/caffè. \n", getpid());
+                //if(vuole_secondo == SCORTE_ESAURITE)
+                //printf("[UTENTE %d] Tutti i secondi terminati, si passa al dolce/caffè. \n", getpid());
             }
         }
         if (ha_rinunciato || vuole_secondo == CHIUSURA_MENSA || vuole_secondo == SCORTE_ESAURITE) vuole_secondo = 0;
@@ -149,7 +149,7 @@ int main(int argc, char *argv[])
 
         if (ha_rinunciato) 
         {
-            printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa. Abbandono.\n", getpid());
+            //printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa. Abbandono.\n", getpid());
             
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.utenti_non_serviti++;
@@ -167,7 +167,7 @@ int main(int argc, char *argv[])
         }
         else
         {
-            // L'utente ha completato l'intero percorso con successo
+            // l'utente ha completato l'intero percorso con successo
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.utenti_serviti++;
             mem->statistiche_day.tot_primo += (unsigned int)vuole_primo;

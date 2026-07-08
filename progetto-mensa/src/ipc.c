@@ -262,5 +262,5 @@ int attendi_messaggio_non_bloccante(int msg_id, void *msg_ptr, size_t msg_size, 
         ricevuto = 1;
     }
 
-    return ricevuto; // 1 se il messaggio è arrivato, 0 se la mensa ha chiuso
+    return ricevuto;
 }

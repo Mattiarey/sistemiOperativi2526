@@ -13,8 +13,11 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
     if (porzioni_rimanenti[indice_piatto] > 0)
     {
         porzioni_rimanenti[indice_piatto]--;
+
+
         sem_signal(sem_id, SEM_MUTEX_SHM);
-        printf("[UTENTE %d] Ordinazione \"%s\" inviata, in attesa dell'operatore.\n", getpid(), nome_piatto);
+        
+        //printf("[UTENTE %d] Ordinazione \"%s\" inviata, in attesa dell'operatore.\n", getpid(), nome_piatto);
 
         MsgStazioni richiesta;
         richiesta.pid_utente = getpid();
@@ -23,8 +26,6 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
             richiesta.mtype = MSGQUEUE_PRIMI_TYPE;
         } else if (sem_num == SEM_STAZ_SECONDI) {
             richiesta.mtype = MSGQUEUE_SECONDI_TYPE;
-        } else if (sem_num == SEM_STAZ_CAFFE) {
-            richiesta.mtype = MSGQUEUE_CAFFE_TYPE;
         }
 
         msgqueue_send(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE);
@@ -42,7 +43,7 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
             // Pulizia della coda
             while(msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
             
-            printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
+            //printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
             sem_signal(sem_id, sem_num); 
             return CHIUSURA_MENSA;
         }
@@ -50,7 +51,7 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
     else
     {
         sem_signal(sem_id, SEM_MUTEX_SHM);
-        printf("[UTENTE %d] Porzioni esaurite per il %s\n", getpid(), nome_piatto);
+        //printf("[UTENTE %d] Porzioni esaurite per il %s\n", getpid(), nome_piatto);
         
         sem_signal(sem_id, sem_num);
         return SCORTE_ESAURITE;
@@ -63,7 +64,7 @@ int prendi_caffe(int sem_id, int msg_id, int *piatti_presi, const char* nome_pia
         return CHIUSURA_MENSA;
     }
 
-    printf("[UTENTE %d] Ordinazione \"%s\" inviata, in attesa dell'operatore\n", getpid(), nome_piatto);
+    //printf("[UTENTE %d] Ordinazione \"%s\" inviata, in attesa dell'operatore\n", getpid(), nome_piatto);
 
     MsgStazioni richiesta;
     richiesta.pid_utente = getpid();
@@ -75,7 +76,7 @@ int prendi_caffe(int sem_id, int msg_id, int *piatti_presi, const char* nome_pia
     {
         // Caffè erogato correttamente
         (*piatti_presi)++;
-        sem_signal(sem_id, SEM_STAZ_CAFFE); // Libera la postazione
+        sem_signal(sem_id, SEM_STAZ_CAFFE);
         return EROGAZIONE_AVVENUTA;
     } 
     else 
@@ -83,8 +84,8 @@ int prendi_caffe(int sem_id, int msg_id, int *piatti_presi, const char* nome_pia
         // Pulizia della coda per messaggi arrivati in differita
         while(msgrcv(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
         
-        printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
-        sem_signal(sem_id, SEM_STAZ_CAFFE); // Libera la postazione
+        //printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa del %s.\n", getpid(), nome_piatto);
+        sem_signal(sem_id, SEM_STAZ_CAFFE);
         return CHIUSURA_MENSA;
     }
 }
@@ -105,9 +106,10 @@ void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)
     }
 
     sem_signal(sem_id, SEM_MUTEX_SHM);
-    printf("[UTENTE %d] Scorte esaurite. Rinuncio al pasto per oggi.\n", getpid());
+    //printf("[UTENTE %d] Scorte esaurite. Rinuncio al pasto per oggi.\n", getpid());
 }
 
+////////////////////
 int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
 {
     sem_wait(sem_id, SEM_MUTEX_SHM);
@@ -154,7 +156,7 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
         return CHIUSURA_MENSA;
     }
 
-    printf("[UTENTE %d] È in cassa a pagare per %d piatti.\n", getpid(), piatti_presi);
+    //printf("[UTENTE %d] È in cassa a pagare per %d piatti.\n", getpid(), piatti_presi);
 
     // Composizione e invio del messaggio
     MsgCassa msg_da_inviare;
@@ -184,7 +186,7 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
         // La mensa ha chiuso prima che il cassiere inviasse la ricevuta
         while(msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
         
-        printf("[UTENTE %d] La mensa ha chiuso prima di ricevere lo scontrino!\n", getpid());
+        //printf("[UTENTE %d] La mensa ha chiuso prima di ricevere lo scontrino!\n", getpid());
         sem_signal(sem_id, SEM_STAZ_CASSA); // Rilascio della cassa in caso di interruzione
         return CHIUSURA_MENSA;
     }
@@ -195,7 +197,7 @@ int consumazione(int sem_id, int *piatti_presi, MemoriaCondivisa *mem)
     if (attendi_in_coda_non_bloccante(sem_id, SEM_TAVOLI, mem) == 0) {
         return CHIUSURA_MENSA;
     }
-    printf("[UTENTE %d] Si è seduto a mangiare!\n", getpid());
+    //printf("[UTENTE %d] Si è seduto a mangiare!\n", getpid());
 
     // per mangiare un piatto mettiamo che ci vanno 5 minuti
     long long secondi_per_piatto = TEMPO_MANGIARE * 60;
@@ -203,7 +205,7 @@ int consumazione(int sem_id, int *piatti_presi, MemoriaCondivisa *mem)
     
     usleep((unsigned int)(tempo_pasto_ns / 1000));
 
-    printf("[UTENTE %d] Ha finito. Libera il tavolo e va via.\n", getpid());
+    //printf("[UTENTE %d] Ha finito. Libera il tavolo e va via.\n", getpid());
     sem_signal(sem_id, SEM_TAVOLI); 
 
     return EROGAZIONE_AVVENUTA;

@@ -148,6 +148,17 @@ void sem_signal(int sem_id, int sem_num);
  */
 int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem);
 
+
+/**
+ * @brief 
+ * 
+ * @param msg_id 
+ * @param msg_ptr 
+ * @param msg_size 
+ * @param mtype 
+ * @param mem 
+ * @return 1 se il messaggio è arrivato, 0 se la mensa ha chiuso
+ */
 int attendi_messaggio_non_bloccante(int msg_id, void *msg_ptr, size_t msg_size, long mtype, MemoriaCondivisa *mem);
 
 #endif
