@@ -64,6 +64,9 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
 
     mem->max_pause = config->nof_pause;
 
+    mem->casse_bloccate = 0; // All'inizio  nesuna è bloccata
+    mem->stop_duration = config->stop_duration;
+
     // Inizializzazione delle statistiche totali
     memset(&mem->statistiche_day, 0, sizeof(stats));
 

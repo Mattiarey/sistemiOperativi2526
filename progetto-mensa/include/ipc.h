@@ -76,6 +76,11 @@ typedef struct
     int arrivati_in_cassa[MAX_GRUPPI];
     int operatori_attivi[NUM_STAZIONI];
     int max_pause;
+
+    // Per stoppare la cassa da altro eseguibile
+    int casse_bloccate;
+    int stop_duration;
+
     Menu menu_mensa;
 
     int ruolo_operatore[];

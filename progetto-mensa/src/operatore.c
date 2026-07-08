@@ -214,10 +214,27 @@ int main(int argc, char *argv[])
                 
             case RUOLO_CASSA:
                 printf("[OPERATORE %d] Assegnato alla CASSA. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+
+                int check = 0;
                 
                 // Il cassiere lavora finché la mensa è aperta
                 while (mem->mensa_aperta)
                 {
+                    if(mem->casse_bloccate)
+                    {
+                        if(!check)
+                        {
+                            printf("[CASSIERE %d] ⚠️ GUASTO: Sistema bloccato, impossibile emettere scontrini...\n", getpid());
+                            check = 1;
+                        }
+                        usleep(50000);
+                        continue;
+                    }
+                    else if(check)
+                    {
+                        printf("[CASSIERE %d] RIPRISTINO: Torno operativo!\n", getpid());
+                        check = 0;
+                    }
                     MsgCassa msg;
                     // Ricezione non bloccante, IPC_NOWAIT
                     if (msgrcv(msg_id, &msg, MSGCASSA_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1)
