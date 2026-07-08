@@ -164,6 +164,8 @@ int semafori_init(Configurazione *config)
     arg.val = 1;
     if (semctl(sem_id, SEM_MUTEX_SHM, SETVAL, arg) == -1)
         ErrExit("Errore init SEM_MUTEX_SHM");
+    if (semctl(sem_id, SEM_LETTORE_TICKET, SETVAL, arg) == -1)
+        ErrExit("Errore init SEM_LETTORE_TICKET");
         
     // risorse multiple
     arg.val = config->nof_wk_seats_primi;
@@ -239,10 +241,29 @@ int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem
         }
         if (errno == EAGAIN) {
             // risorsa occupata, ma no busy waiting
-            usleep(50000); 
+            usleep(1000); 
         } else {
             ErrExit("Errore durante l'acquisizione non bloccante del semaforo");
         }
     }
     return 0; 
+}
+
+int attendi_messaggio_non_bloccante(int msg_id, void *msg_ptr, size_t msg_size, long mtype, MemoriaCondivisa *mem) {
+    int ricevuto = 0;
+
+    while (mem->mensa_aperta) {
+        if (msgrcv(msg_id, msg_ptr, msg_size, mtype, IPC_NOWAIT) != -1) {
+            ricevuto = 1;
+            break;
+        }
+        usleep(1000); 
+    }
+
+    // Controllo in extremis (se la mensa chiude ma il messaggio era appena arrivato)
+    if (!ricevuto && msgrcv(msg_id, msg_ptr, msg_size, mtype, IPC_NOWAIT) != -1) {
+        ricevuto = 1;
+    }
+
+    return ricevuto;
 }

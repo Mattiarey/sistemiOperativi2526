@@ -19,24 +19,24 @@
  */
 int prendi_piatto(int sem_id, int msg_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, int indice_piatto, const char* nome_piatto, MemoriaCondivisa *mem);
 
-int prendi_caffe(int msg_id, int* piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem);
+int prendi_caffe(int sem_id, int msg_id, int* piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem);
 
 void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem);
 
 /**
  * @brief Controlla se ci sono tutti i componenti del gruppo per andare in cassa o se li deve aspettare
  */
-void check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo);
+int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo);
 
 /**
  * @brief Comunica all'operatore di cassa tramite una coda di messaggi ed effettua il pagamento
  */
-void pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem);
+int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem);
 
 /**
  * @brief Trova un tavolo e consuma il pasto
  */
-void consumazione(int sem_id, int *piatti_presi);
+int consumazione(int sem_id, int *piatti_presi, MemoriaCondivisa *mem);
 
 /**
  * @brief Assegna il ticket con 80% di probabilità
@@ -49,6 +49,5 @@ int assegna_ticket();
  * 
  */
 unsigned int calcola_tempo_servizio(int tempo_medio_sec, int variazione_percentuale, MemoriaCondivisa *mem);
-
 
 #endif

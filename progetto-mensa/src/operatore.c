@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
             case RUOLO_PRIMI:
                 printf("[OPERATORE %d] Assegnato alla stazione PRIMI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
 
-                sem_wait(sem_id, SEM_STAZ_PRIMI);
+                //sem_wait(sem_id, SEM_STAZ_PRIMI);
                 while (mem->mensa_aperta)
                 {
                     MsgStazioni msg;
@@ -91,17 +91,17 @@ int main(int argc, char *argv[])
                         else
                         {
                             // No pausa
-                            usleep(50000);
+                            usleep(1000);
                         }
                     }
                 }
-                sem_signal(sem_id, SEM_STAZ_PRIMI);
+                //sem_signal(sem_id, SEM_STAZ_PRIMI);
                 break;
                 
             case RUOLO_SECONDI:
                 printf("[OPERATORE %d] Assegnato alla stazione SECONDI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
                 
-                sem_wait(sem_id, SEM_STAZ_SECONDI);
+                //sem_wait(sem_id, SEM_STAZ_SECONDI);
                 while (mem->mensa_aperta)
                 {
                     MsgStazioni msg;
@@ -148,17 +148,17 @@ int main(int argc, char *argv[])
                         else
                         {
                             // No pausa
-                            usleep(50000);
+                            usleep(1000);
                         }
                     }
                 }
-                sem_signal(sem_id, SEM_STAZ_SECONDI);
+                //sem_signal(sem_id, SEM_STAZ_SECONDI);
                 break;
                 
             case RUOLO_COFFEE:
                 printf("[OPERATORE %d] Assegnato alla stazione CAFFE'. Giorno %d.\n", getpid(), mem->giorno_in_corso);
 
-                sem_wait(sem_id, SEM_STAZ_CAFFE);
+                //sem_wait(sem_id, SEM_STAZ_CAFFE);
                 while (mem->mensa_aperta)
                 {
                     MsgStazioni msg;
@@ -205,11 +205,11 @@ int main(int argc, char *argv[])
                         else
                         {
                             // No pausa
-                            usleep(50000);
+                            usleep(1000);
                         }
                     }
                 }
-                sem_signal(sem_id, SEM_STAZ_CAFFE);
+                //sem_signal(sem_id, SEM_STAZ_CAFFE);
                 break;
                 
             case RUOLO_CASSA:
@@ -292,7 +292,7 @@ int main(int argc, char *argv[])
                         else
                         {
                             // No pausa
-                            usleep(50000);
+                            usleep(1000);
                         }
                     }
                 }
