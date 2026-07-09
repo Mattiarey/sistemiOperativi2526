@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
 
     // inizializzazione seed per il random value
     srand((unsigned int)getpid() ^ (unsigned int)time(NULL));
-    printf("[UTENTE %d] Entrato in mensa.\n", getpid());
+    //printf("[UTENTE %d] Entrato in mensa.\n", getpid());
     sem_signal(sem_id, SEM_SYNC);
 
     while (mem->sim_attiva)
@@ -177,10 +177,11 @@ int main(int argc, char *argv[])
             sem_signal(sem_id, SEM_MUTEX_SHM);
         }
 
+        //printf("[UTENTE %d] Giorno %d terminato", getpid(), mem->giorno_in_corso);
         sem_signal(sem_id, SEM_GIORNO_CONCLUSO); 
         sem_wait(sem_id, SEM_FINE_GIORNO);       
     }
-
+    //printf("[UTENTE %d] Simulazione terminata, detach memoria condivisa e terminazione", getpid());
     shmdt(mem);
     return EXIT_SUCCESS;
 }

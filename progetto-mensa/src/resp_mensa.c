@@ -146,8 +146,9 @@ int main(int argc, char *argv[])
 
             //Stampa solo se ha effettivamente refillato
             // ho notato che questa parte rallenta di tantissimo il coso, ma credo che ci siano poche parti alleggeribili
-            if(check == 1)
-                printf("[RESPONSABILE] Refill banconi eseguito dopo %d minuti.\n", tempo_refill_attuale);
+            (void)check;
+            /*if(check == 1)
+                printf("[RESPONSABILE] Refill banconi eseguito dopo %d minuti.\n", tempo_refill_attuale);*/
         }
 
         // può capitare che avanzi del tempo
