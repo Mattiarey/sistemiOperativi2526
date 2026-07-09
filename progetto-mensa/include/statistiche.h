@@ -19,5 +19,6 @@
 void stampaStats(stats statistiche, int giorno, int tipo);
 void creaStatsTotali(stats daily, stats* tot);
 void resetStats(stats* statistiche);
-
+void initCSV(const char* path);
+void scriviStatsCSV(const char* path, stats statistiche, int giorno, int tipo);
 #endif

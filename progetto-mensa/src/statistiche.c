@@ -47,3 +47,53 @@ void creaStatsTotali(stats daily, stats* tot) {
 void resetStats(stats* statistiche) {
     memset(statistiche, 0, sizeof(stats));
 }
+
+void initCSV(const char* path){
+    FILE *init_csv = fopen(path, "w");
+    if (init_csv != NULL) {
+        fclose(init_csv);
+    } else {
+        ErrExit("[STATISTICHE] errore inizializzazione file CSV");
+    }
+}
+
+void scriviStatsCSV(const char* path, stats statistiche, int giorno, int tipo){
+    
+    FILE *file = fopen(path, "a"); // modalità append
+    if(file == NULL)
+        ErrExit("[STATISTICHE] errore apertura del file CSV");
+
+    float attesa_media_utente = 0.0f;
+    if(statistiche.utenti_serviti > 0)
+        attesa_media_utente = statistiche.tempo_attesa_totale / (float)statistiche.utenti_serviti;
+
+    if (giorno == 1 && tipo == STATS_DAY)
+        fprintf(file, "Tipo,Giorno,Serviti,NonServiti,AttesaTotale(s),AttesaMedia(s),Primi,Secondi,Caffe,AvanziPrimi,AvanziSecondi,AvanziCaffe,OperatoriAttivi,Pause,Ricavo(EUR)\n");
+    
+    char label_tipo[12];
+    if (tipo == STATS_DAY) {
+        strcpy(label_tipo, "Giornaliero");
+    } else {
+        strcpy(label_tipo, "Totale");
+        giorno = 0;
+    }
+
+    fprintf(file, "%s,%d,%u,%u,%.2f,%.2f,%u,%u,%u,%u,%u,%u,%u,%u,%.2f\n",
+            label_tipo,
+            giorno,
+            statistiche.utenti_serviti,
+            statistiche.utenti_non_serviti,
+            statistiche.tempo_attesa_totale,
+            attesa_media_utente,
+            statistiche.tot_primo,
+            statistiche.tot_secondo_contorno,
+            statistiche.tot_dolce_caffe,
+            statistiche.avanzati_primo,
+            statistiche.avanzati_secondo_contorno,
+            statistiche.avanzati_dolce_caffe,
+            statistiche.num_operatori_attivi,
+            statistiche.tot_pause,
+            statistiche.ricavo);
+
+    fclose(file);
+}

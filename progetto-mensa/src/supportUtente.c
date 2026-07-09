@@ -4,6 +4,7 @@
 
 int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa* mem)
 {
+    (void)nome_piatto;
     if (attendi_in_coda_non_bloccante(sem_id, sem_num, mem) == 0) {
         return CHIUSURA_MENSA;
     }
@@ -60,6 +61,7 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
 
 int prendi_caffe(int sem_id, int msg_id, int *piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem)
 {
+    (void)nome_piatto;
     if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CAFFE, mem) == 0) {
         return CHIUSURA_MENSA;
     }
@@ -109,7 +111,6 @@ void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)
     //printf("[UTENTE %d] Scorte esaurite. Rinuncio al pasto per oggi.\n", getpid());
 }
 
-////////////////////
 int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
 {
     sem_wait(sem_id, SEM_MUTEX_SHM);
@@ -139,26 +140,25 @@ int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
 // ci sono un po' troppi parametri, conviene creare una struttura
 int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem)
 {
+    (void)piatti_presi;
     if (tipo_ticket == UTENTE_W_TICKET) {
         if (attendi_in_coda_non_bloccante(sem_id, SEM_LETTORE_TICKET, mem) == 0) {
             return CHIUSURA_MENSA; 
         }
         
-        // Lettura del badge (es. 15 secondi simulati)
+        // 15 per leggere il badge
         long long nsecs_lettura = (long long)15 * (mem->n_nano_secs / 60); 
         usleep((unsigned int)(nsecs_lettura / 1000));
         
-        sem_signal(sem_id, SEM_LETTORE_TICKET); // Rilascio del lettore
+        sem_signal(sem_id, SEM_LETTORE_TICKET);
     }
 
-    // 2. ATTESA ALLA CASSA
     if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CASSA, mem) == 0) {
         return CHIUSURA_MENSA;
     }
 
     //printf("[UTENTE %d] È in cassa a pagare per %d piatti.\n", getpid(), piatti_presi);
 
-    // Composizione e invio del messaggio
     MsgCassa msg_da_inviare;
     msg_da_inviare.mtype = MSGQUEUE_REQUEST_TYPE;
     msg_da_inviare.pid_utente = getpid();
@@ -170,11 +170,11 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
     
     msgqueue_send(msg_id, &msg_da_inviare, MSGCASSA_DATA_SIZE);
 
-    // 3. RICEZIONE SCONTRINO TRAMITE WRAPPER
+    
     MsgCassa ricevuta;
     if (attendi_messaggio_non_bloccante(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), mem)) 
     {
-        // Ritardo di pagamento simulato proporzionalmente (es. 30 secondi simulati)
+        // 30s per eseguire il pagamento
         long long nsecs_pagamento = (long long)30 * (mem->n_nano_secs / 60); 
         usleep((unsigned int)(nsecs_pagamento / 1000)); 
 
@@ -187,7 +187,7 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
         while(msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
         
         //printf("[UTENTE %d] La mensa ha chiuso prima di ricevere lo scontrino!\n", getpid());
-        sem_signal(sem_id, SEM_STAZ_CASSA); // Rilascio della cassa in caso di interruzione
+        sem_signal(sem_id, SEM_STAZ_CASSA);
         return CHIUSURA_MENSA;
     }
 }

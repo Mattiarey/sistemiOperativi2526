@@ -10,6 +10,7 @@
 #define PATH_OPERATORE "../bin/operatore"
 #define PATH_UTENTE "../bin/utente"
 #define PATH_MENU "../config/menu.txt"
+#define PATH_STATS "../bin/statistiche_output.csv"
 
 int main(int argc, char *argv[])
 {
@@ -43,9 +44,10 @@ int main(int argc, char *argv[])
 
     stats statistiche_sim;
     memset(&statistiche_sim, 0, sizeof(stats));
+    initCSV(PATH_STATS);
+
 
     // creare i processi figli
-
     printf("[RESPONSABILE] Generazione di %d operatori e %d utenti in corso\n", configurino.nof_workers, configurino.nof_users);
     
     for(int i = 0; i < configurino.nof_workers; i++) {
@@ -65,7 +67,6 @@ int main(int argc, char *argv[])
     // start simulazione
     printf("[RESPONSABILE] Tutti i processi pronti. Avvio simulazione\n");
     // SIM_DURATION giorni - ogni minuto della simulazione sono N_NANO_SECS nanosecondi IRL
-    // stampa statistiche giornaliere
 
     int processi_totali = configurino.nof_workers + configurino.nof_users;
 
@@ -179,6 +180,7 @@ int main(int argc, char *argv[])
 
 
         stampaStats(mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
+        scriviStatsCSV(PATH_STATS, mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
 
         if(mem->statistiche_day.utenti_rinunciatari_coda > configurino.overload_threshold)
         {
@@ -223,6 +225,7 @@ int main(int argc, char *argv[])
     // stampe statistiche finali
     printf("[RESPONSABILE] Inizio stampa statistiche finali\n");
     stampaStats(statistiche_sim, configurino.sim_duration, STATS_TOT);
+    scriviStatsCSV(PATH_STATS, statistiche_sim, configurino.sim_duration, STATS_TOT);
 
 
     // Pulizia risorse IPC

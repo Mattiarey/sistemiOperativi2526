@@ -39,6 +39,13 @@ int main(int argc, char *argv[])
 
         int mio_ruolo = mem->ruolo_operatore[indice];
 
+        if (mio_ruolo != RUOLO_NON_ASSEGNATO)
+        {
+            sem_wait(sem_id, SEM_MUTEX_SHM);
+            mem->statistiche_day.num_operatori_attivi++;
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+        }
+
         switch (mio_ruolo)
         {
             case RUOLO_PRIMI:
