@@ -80,9 +80,11 @@ void gestisci_cassa(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo
             unsigned int tempo = calcola_tempo_servizio(mem->avg_srvc_cassa, 50, mem);
             usleep(tempo);
 
-            float totale = ((float)msg.num_primi * mem->price_primi) +  
-                           ((float)msg.num_secondi * mem->price_secondi) + 
-                           ((float)msg.num_coffee * mem->price_coffee);
+            float totale = ((float)msg.num_primi * mem->price_primi) + ((float)msg.num_secondi * mem->price_secondi) + ((float)msg.num_coffee * mem->price_coffee);
+            
+            // scontozzo
+            if (msg.tipo_ticket == UTENTE_W_TICKET)
+                totale = totale * 0.80f; 
 
             MsgCassa ricevuta;
             ricevuta.mtype = msg.pid_utente; 
