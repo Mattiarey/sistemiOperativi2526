@@ -20,12 +20,12 @@ SRCS := $(wildcard $(SRC_DIR)/*.c)
 # === File oggetto ===
 OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD_DIR)/src/%.o)
 
-EXCLUDE := $(BUILD_DIR)/src/resp_mensa.o $(BUILD_DIR)/src/operatore.o $(BUILD_DIR)/src/utente.o $(BUILD_DIR)/src/communication_disorder.o
+EXCLUDE := $(BUILD_DIR)/src/resp_mensa.o $(BUILD_DIR)/src/operatore.o $(BUILD_DIR)/src/utente.o $(BUILD_DIR)/src/communication_disorder.o $(BUILD_DIR)/src/nuovi_utenti.o
 
 OBJS_SRC_NO_MAIN := $(filter-out $(EXCLUDE), $(OBJS))
 
 
-all: $(BIN_DIR)/responsabile_mensa $(BIN_DIR)/operatore $(BIN_DIR)/utente $(BIN_DIR)/communication_disorder
+all: $(BIN_DIR)/responsabile_mensa $(BIN_DIR)/operatore $(BIN_DIR)/utente $(BIN_DIR)/communication_disorder $(BIN_DIR)/nuovi_utenti
 
 
 # === Compilazione ===
@@ -55,6 +55,11 @@ $(BIN_DIR)/utente: $(BUILD_DIR)/src/utente.o $(OBJS_SRC_NO_MAIN)
 
 # communication_disorder
 $(BIN_DIR)/communication_disorder: $(BUILD_DIR)/src/communication_disorder.o $(OBJS_SRC_NO_MAIN)
+	@mkdir -p $(BIN_DIR)
+	$(CC) -o $@ $^
+
+# nuovi_utenti
+$(BIN_DIR)/nuovi_utenti: $(BUILD_DIR)/src/nuovi_utenti.o $(OBJS_SRC_NO_MAIN)
 	@mkdir -p $(BIN_DIR)
 	$(CC) -o $@ $^
 

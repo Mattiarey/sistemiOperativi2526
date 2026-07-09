@@ -67,8 +67,10 @@ int main(int argc, char *argv[])
     // start simulazione
     printf("[RESPONSABILE] Tutti i processi pronti. Avvio simulazione\n");
     // SIM_DURATION giorni - ogni minuto della simulazione sono N_NANO_SECS nanosecondi IRL
-
-    int processi_totali = configurino.nof_workers + configurino.nof_users;
+    
+    // Da ricalcolare ogni  volta, pk possono essere aggiunti in ogni momento
+    //int processi_totali = configurino.nof_workers + configurino.nof_users;
+    int processi_totali;
 
     for (int giorno = 1; giorno <= configurino.sim_duration; giorno++) {
         
@@ -83,6 +85,10 @@ int main(int argc, char *argv[])
         }
 
         assegna_ruoli(&configurino, mem);        
+
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        processi_totali = configurino.nof_workers + mem->utenti_totali;
+        sem_signal(sem_id, SEM_MUTEX_SHM);
 
         printf("[RESPONSABILE] Apertura mensa giorno %d. Sveglio %d processi\n", giorno, processi_totali);
 
@@ -162,6 +168,11 @@ int main(int argc, char *argv[])
 
         printf("[RESPONSABILE] Fine del giorno %d. Chiudo la mensa\n", giorno);
         mem->mensa_aperta = 0;
+
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        processi_totali = configurino.nof_workers + mem->utenti_totali;
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+
         for (int i = 0; i < processi_totali; i++) {
             sem_wait(sem_id, SEM_GIORNO_CONCLUSO);
         }
@@ -194,6 +205,11 @@ int main(int argc, char *argv[])
         creaStatsTotali(mem->statistiche_day, &statistiche_sim);
         resetStats(&mem->statistiche_day);
 
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        processi_totali = configurino.nof_workers + mem->utenti_totali;
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+
+
         // ok, si  può partire con il giorno dopo
         for (int i = 0; i < processi_totali; i++) {
             sem_signal(sem_id, SEM_FINE_GIORNO);
@@ -210,12 +226,22 @@ int main(int argc, char *argv[])
 
 
     printf("[RESPONSABILE] Risveglio processi per terminazione...\n");
+
+    sem_wait(sem_id, SEM_MUTEX_SHM);
+    processi_totali = configurino.nof_workers + mem->utenti_totali;
+    sem_signal(sem_id, SEM_MUTEX_SHM);
+
     // sveglia di tutti i figli che sono rimasti bloccati ad aspettare l'inizio del giorno 6
     for (int i = 0; i < processi_totali; i++) {
         sem_signal(sem_id, SEM_INIZIO_GIORNO);
     }
 
     printf("[RESPONSABILE] Attesa terminazione processi figli...\n");
+
+    sem_wait(sem_id, SEM_MUTEX_SHM);
+    processi_totali = configurino.nof_workers + mem->utenti_totali;
+    sem_signal(sem_id, SEM_MUTEX_SHM);
+
     // attendere la terminazione naturale di tutti i figli
     for (int i = 0; i < processi_totali; i++) {
         wait(NULL);

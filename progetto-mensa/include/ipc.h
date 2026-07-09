@@ -20,7 +20,7 @@
 #define SEM_GRUPPI_START NUM_SEMAFORI
 #define MSG_READY_TYPE 99L
 
-#define MAX_GRUPPI 100
+#define MAX_GRUPPI 200
 
 #define NUM_STAZIONI 4
 
@@ -80,6 +80,8 @@ typedef struct
     // Per stoppare la cassa da altro eseguibile
     int casse_bloccate;
     int stop_duration;
+
+    int utenti_totali;
 
     Menu menu_mensa;
 
