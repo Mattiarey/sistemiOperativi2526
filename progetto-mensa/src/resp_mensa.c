@@ -19,6 +19,7 @@ int main(int argc, char *argv[])
     
     if (argc == 2) {
         // L'utente ha passato un file specifico 
+        //printf("File config pinzato\n");
         nomeConfig = argv[1];
     } else if (argc > 2) {
         // probabilmente passando il file config in questo modo ci saranno problemi con il path
@@ -200,6 +201,7 @@ int main(int argc, char *argv[])
             mem->sim_attiva = 0;
             creaStatsTotali(mem->statistiche_day, &statistiche_sim);
             break; 
+            // da qui in poi aspetta all'infinito
         }
 
         creaStatsTotali(mem->statistiche_day, &statistiche_sim);

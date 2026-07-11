@@ -132,7 +132,8 @@ void leggi_config(const char *nome, Configurazione *config)
 void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
 
     if (config->nof_workers < 4) {
-        fprintf(stderr, "Errore: lavorati insufficienti per coprire le 4 stazioni.\n");
+        // non basta questo errore. Fare anche altro
+        fprintf(stderr, "Errore: lavoratori insufficienti per coprire le 4 stazioni.\n");
         return;
     }
 
