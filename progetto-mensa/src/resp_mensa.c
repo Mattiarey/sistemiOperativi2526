@@ -85,7 +85,21 @@ int main(int argc, char *argv[])
             mem->porzioni_secondi_rimanenti[i] = configurino.avg_refill_secondi;
         }
 
-        assegna_ruoli(&configurino, mem);        
+        if(assegna_ruoli(&configurino, mem) == -1) {
+            fprintf(stderr, "[RESPONSABILE] ERRORE: Impossibile assegnare i ruoli. Configurazione non valida.\n");
+            // fine anticipata
+            mem->sim_attiva = 0; 
+            
+            // l'idea è svegliare tutti i processi così che si accorgano che è tutto finito
+            sem_wait(sem_id, SEM_MUTEX_SHM);
+            processi_totali = configurino.nof_workers + mem->utenti_totali;
+            sem_signal(sem_id, SEM_MUTEX_SHM);
+            for (int i = 0; i < processi_totali; i++) {
+                sem_signal(sem_id, SEM_INIZIO_GIORNO);
+            }
+            
+            break; 
+        }
 
         sem_wait(sem_id, SEM_MUTEX_SHM);
         processi_totali = configurino.nof_workers + mem->utenti_totali;
@@ -149,9 +163,7 @@ int main(int argc, char *argv[])
             }
 
             sem_signal(sem_id, SEM_MUTEX_SHM);
-            //
-
-            //Stampa solo se ha effettivamente refillato
+            
             // ho notato che questa parte rallenta di tantissimo il coso, ma credo che ci siano poche parti alleggeribili
             (void)check;
             /*if(check == 1)

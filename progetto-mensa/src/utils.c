@@ -50,7 +50,6 @@ void leggi_config(const char *nome, Configurazione *config)
     {
         ErrExit("Impossibile aprire il file di configurazione");
     }
-    // creare lookup table per associare velocemente i dati alla struct
 
     // Lookup table completa associata ai campi del file config
     MappaConfig mappa[] = {
@@ -129,25 +128,48 @@ void leggi_config(const char *nome, Configurazione *config)
 }
 
 
-void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
+int assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
 
     if (config->nof_workers < 4) {
-        // non basta questo errore. Fare anche altro
         fprintf(stderr, "Errore: lavoratori insufficienti per coprire le 4 stazioni.\n");
-        return;
+        return -1;
     }
-
-    int totale = config->avg_srvc_primi + config->avg_srvc_main_course + config->avg_srvc_coffee + config->avg_srvc_cassa;
-    int lavoratori_da_distribuire = config->nof_workers - 4; // copertura minima
 
     int posti_max[4] = {config->nof_wk_seats_primi, config->nof_wk_seats_secondi, config->nof_wk_seats_coffee, config->nof_wk_seats_cassa};
     int tempi_medi[4] = {config->avg_srvc_primi, config->avg_srvc_main_course, config->avg_srvc_coffee, config->avg_srvc_cassa};
+    int ruoli_enum[4] = {RUOLO_PRIMI, RUOLO_SECONDI, RUOLO_COFFEE, RUOLO_CASSA};
+
+    int cap_tot = 0;
+    int totale_tempi = 0;
+
+    for (int i = 0; i < 4; i++) {
+        if (posti_max[i] < 1) {
+            fprintf(stderr, "Errore: la stazione %d non ha postazioni disponibili.\n", i);
+            return -1;
+        }
+        cap_tot += posti_max[i];
+        totale_tempi += tempi_medi[i];
+    }
+
+    if (config->nof_workers > cap_tot) {
+        fprintf(stderr, "Errore: lavoratori (%d) superiori alle postazioni totali (%d).\n", 
+                config->nof_workers, cap_tot);
+        return -1;
+    }
+
+
+    if (totale_tempi <= 0) {
+        fprintf(stderr, "Errore: la somma dei tempi medi di servizio deve essere maggiore di 0.\n");
+        return -1;
+    }
+
+    int lavoratori_da_distribuire = config->nof_workers - 4; // copertura minima
     int assegnati[4] = {1, 1, 1, 1};
 
     // assegnazione pesata
     for (int i = 0; i < 4; i++) {
 
-        int extra = (tempi_medi[i] * lavoratori_da_distribuire) / totale;
+        int extra = (tempi_medi[i] * lavoratori_da_distribuire) / totale_tempi;
         
         // limitazione al numero massimo di postazioni fisiche
         if (assegnati[i] + extra > posti_max[i]) {
@@ -181,18 +203,14 @@ void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
 
     // scrittura in memoria
     int worker_corrente = 0;
-    int ruoli_enum[4] = {RUOLO_PRIMI, RUOLO_SECONDI, RUOLO_COFFEE, RUOLO_CASSA};
-    
+    int worker_corrente = 0;
     for (int i = 0; i < 4; i++) {
+        mem->operatori_attivi[ruoli_enum[i]] = assegnati[i];
         for (int j = 0; j < assegnati[i]; j++) {
             mem->ruolo_operatore[worker_corrente++] = ruoli_enum[i];
         }
     }
-
-    mem->operatori_attivi[RUOLO_PRIMI] = assegnati[0];
-    mem->operatori_attivi[RUOLO_SECONDI] = assegnati[1];
-    mem->operatori_attivi[RUOLO_COFFEE] = assegnati[2];
-    mem->operatori_attivi[RUOLO_CASSA] = assegnati[3];
+    return 0;
 }
 
 void leggi_menu(const char *filename, Menu *menu){
@@ -215,7 +233,7 @@ void leggi_menu(const char *filename, Menu *menu){
             continue;
         }
 
-        // il menù deve essere scritto chiave:valore
+        // menù chiave:valore
         if (buffer[1] == ':') {
             char tipo = buffer[0];
             char *nome_piatto = buffer + 2;

@@ -16,6 +16,7 @@ int main(int argc, char *argv[])
     int sem_id = atoi(argv[2]);
 
     // Attach alla memoria condivisa esistente
+    
     // Capire bene come funziona shmat
     // Da quel che ho capito restituisce un puntatore all'area di memoria passata
     MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(shm_id, NULL, 0);

@@ -51,6 +51,6 @@ void leggi_menu(const char *filename, Menu *menu);
  */
 void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice);
 
-void assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem);
+int assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem);
 
 #endif

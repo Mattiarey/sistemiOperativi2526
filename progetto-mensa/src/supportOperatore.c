@@ -62,7 +62,7 @@ void gestisci_cassa(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo
         {
             if (!check_guasto)
             {
-                printf("[CASSIERE %d] ⚠️ GUASTO: Sistema bloccato, impossibile emettere scontrini...\n", getpid());
+                printf("[CASSIERE %d] GUASTO: Sistema bloccato, impossibile emettere scontrini...\n", getpid());
                 check_guasto = 1;
             }
             usleep(50000);
