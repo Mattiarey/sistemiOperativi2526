@@ -55,11 +55,11 @@
     \vspace{0.4cm}
     \Large \textbf{Corso di Sistemi Operativi} \\
     \vspace{0.3cm}
-    \huge \textbf{Relazione di Laboratorio: Servizio mensa 'Oasi del Golfo'}
+    \huge \textbf{Relazione di Laboratorio: Servizio mensa `Oasi del Golfo'}
 }
 \author{
     \textbf{Autori:} Rey Mattia e Lorenzo Blua \\
-    \textbf{Matricole:}  x - y  \\
+    \textbf{Matricole:}  1143424 e y  \\
 }
 \date{2025/2026}
 
@@ -71,7 +71,14 @@
 \vspace{0.5cm}
 \begin{abstract}
 \noindent
-Breve riassunto (abstract) del progetto svolto. Descrivi in poche righe l'obiettivo principale, le tecnologie o le chiamate di sistema (system call) utilizzate (es. fork, pipe, socket, pthread, mutex, semaphore) e i risultati ottenuti.
+Questo progetto si basa completamente sul file \texttt{resp\_mensa.c}: è questo processo che crea le risorse condivise, è lui che crea gli altri processi con le fork e gli execve ed è sempre lui che gestisce la simulazione e le statistiche.
+
+Dal momento che sono creati, gli altri processi sono indipendenti, o meglio, grazie ai semafori che comandano la simulazione e la memoria condivisa, gli viene dato un ambiente nel quale non possono fare cose sbagliate.
+
+Inoltre come richiesto dalla consegna tutte le specifiche vengono caricate da file config.
+
+Abbiamo fatto la versione da 30 punti, quindi c'è il communication disorder, si possono aggiungere nuovi utenti con la simulazione già partita, il file csv viene creato e c'è la divisione tra gli utenti.
+
 \end{abstract}
 
 \newpage
@@ -81,12 +88,18 @@ Breve riassunto (abstract) del progetto svolto. Descrivi in poche righe l'obiett
 % ==========================================
 \section{Introduzione e Obiettivi}
 % ==========================================
-Descrivi il contesto del progetto di laboratorio assegnato. Quali problematiche dei sistemi operativi affronta? (es. concorrenza, sincronizzazione, gestione della memoria, IPC, schedulazione).
+Il progetto consiste nello sviluppo di un sistema software concorrente in ambiente UNIX che modella il ciclo di vita e le dinamiche operative di una mensa. La simulazione riproduce interazioni complesse tra processi autonomi: il processo responsabile (\texttt{resp\_mensa.c}), gli operatori (\texttt{operatore.c}) e i diversi  utenti (\texttt{utente.c}). Coordinati mediante l'utilizzo di IPC (Inter-Process Communication).
+
+L'obiettivo principale del sistema è la gestione corretta e robusta della concorrenza e delle risorse condivise. Per fare ciò siamo incappati in queste `sfide ingegneristiche':
 
 \begin{itemize}
-    \item \textbf{Obiettivo 1:} Es. Implementare un server concorrente multi-thread.
-    \item \textbf{Obiettivo 2:} Es. Gestire la mutua esclusione tramite semafori POSIX.
+    \item \textbf{Gestione della Concorrenza e Sincronizzazione:} Coordinare l'accesso concorrente alle risorse condivise (come le casse e le statistiche) tra $n$ processi indipendenti, prevenendo situazioni di \emph{race condition}, \emph{deadlock} e attesa attiva tramite l'uso mirato di semafori POSIX.
+    \item \textbf{Architettura a Processi Multipli:} Implementare una struttura basata su un processo coordinatore centrale (\texttt{resp\_mensa}) che gestisce il ciclo di vita dei processi figli tramite la combinazione delle chiamate di sistema \texttt{fork()} ed \texttt{execve()}, assicurando una terminazione pulita e la prevenzione di processi zombie o orfani.
+    \item \textbf{Dinamicità del Sistema:} Supportare l'evoluzione della simulazione a runtime, permettendo l'inserimento dinamico di nuovi utenti in corso d'opera senza compromettere la stabilità delle strutture dati condivise in memoria.
+    \item \textbf{Persistenza e Analisi dei Dati:} Aggregare lo stato della simulazione su base giornaliera e produrre report statistici strutturati su file in formato \texttt{.csv} al termine dell'esecuzione.
 \end{itemize}
+
+Il sistema è configurabile interamente tramite file esterni, disaccoppiando i parametri di simulazione (numero di utenti, numero delle giornate, \dots) dal codice sorgente, come richiesto dalla consegna.
 
 % ==========================================
 \section{Analisi e Progettazione}

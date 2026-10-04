@@ -203,7 +203,6 @@ int assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
 
     // scrittura in memoria
     int worker_corrente = 0;
-    int worker_corrente = 0;
     for (int i = 0; i < 4; i++) {
         mem->operatori_attivi[ruoli_enum[i]] = assegnati[i];
         for (int j = 0; j < assegnati[i]; j++) {
