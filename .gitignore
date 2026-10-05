@@ -1,3 +1,10 @@
 progetto-mensa/bin/
 progetto-mensa/build/
 .DS_Store
+Relazione/relazione.aux
+Relazione/relazione.fdb_latexmk
+Relazione/relazione.fls
+Relazione/relazione.log
+Relazione/relazione.out
+Relazione/relazione.synctex.gz
+Relazione/relazione.toc

@@ -1,9 +1,0 @@
-\babel@toc {italian}{}\relax 
-\babel@toc {italian}{}\relax 
-\contentsline {section}{\numberline {1}Introduzione e Obiettivi}{3}{section.1}%
-\contentsline {section}{\numberline {2}Analisi e Progettazione}{3}{section.2}%
-\contentsline {subsection}{\numberline {2.1}Architettura del Software}{3}{subsection.2.1}%
-\contentsline {subsection}{\numberline {2.2}Scelte Progettuali e Strutture Dati}{3}{subsection.2.2}%
-\contentsline {section}{\numberline {3}Implementazione}{3}{section.3}%
-\contentsline {section}{\numberline {4}Test e Validazione}{4}{section.4}%
-\contentsline {section}{\numberline {5}Conclusioni e Sviluppi Futuri}{4}{section.5}%
