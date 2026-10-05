@@ -45,7 +45,11 @@ int main(int argc, char *argv[])
         // scelta del menu
         int vuole_primo = 1, scelta_primo = rand() % mem->menu_mensa.num_primi;
         int vuole_secondo = 1, scelta_secondo = rand() % mem->menu_mensa.num_secondi;
-        int vuole_dolce_caffe = rand() % 2, scelta_DC = rand() % mem->menu_mensa.num_dolci; 
+        int vuole_dolce_caffe = rand() % 2;
+        int scelta_DC = 0;
+        if (vuole_dolce_caffe) {
+            scelta_DC = rand() % mem->menu_mensa.num_dolci;
+        }
 
         int piatti_presi = 0;
         int ha_rinunciato = 0;
@@ -185,4 +189,3 @@ int main(int argc, char *argv[])
     shmdt(mem);
     return EXIT_SUCCESS;
 }
-

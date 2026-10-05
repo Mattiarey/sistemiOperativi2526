@@ -74,12 +74,14 @@ typedef struct
 
     int componenti_gruppo[MAX_GRUPPI];
     int arrivati_in_cassa[MAX_GRUPPI];
-    int operatori_attivi[NUM_STAZIONI];
+    int operatori_attivi[NUM_STAZIONI + 1];
     int max_pause;
 
     // Per stoppare la cassa da altro eseguibile
     int casse_bloccate;
     int stop_duration;
+
+    int operatore_in_pausa_ruolo[NUM_STAZIONI + 1];
 
     int utenti_totali;
 
@@ -138,6 +140,8 @@ int msgqueue_init(void);
 void msgqueue_del(int msg_id);
 
 void msgqueue_send(int msg_id, const void* msg, size_t data_size);
+
+int msgqueue_send_nonblocking(int msg_id, const void* msg, size_t data_size);
 
 void msgqueue_recv(int msg_id, const void* msg, size_t data_size, long mtype);
 

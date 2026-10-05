@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.7.23)  4 OCT 2026 13:10
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.7.23)  5 OCT 2026 09:13
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -520,13 +520,13 @@ Package rerunfilecheck Info: File `relazione.out' has not changed.
 Here is how much of TeX's memory you used:
  15678 strings out of 469504
  240735 string characters out of 5470379
- 919370 words of memory out of 5000000
+ 918370 words of memory out of 5000000
  44109 multiletter control sequences out of 15000+600000
  644829 words of font info for 80 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
  75i,12n,79p,610b,2111s stack positions out of 10000i,1000n,20000p,200000b,200000s
  </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm0600.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecti1095.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/tcrm1095.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1095.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1095.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1000.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm1000.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1000.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm1200.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1200.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx2074.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1440.600pk> </home/mry/.texlive/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm1095.600pk></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb>
-Output written on relazione.pdf (4 pages, 119629 bytes).
+Output written on relazione.pdf (4 pages, 119631 bytes).
 PDF statistics:
  499 PDF objects out of 1000 (max. 8388607)
  144 compressed objects within 2 object streams

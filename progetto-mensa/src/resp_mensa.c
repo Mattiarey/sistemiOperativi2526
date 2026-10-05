@@ -42,6 +42,15 @@ int main(int argc, char *argv[])
 
     leggi_menu(PATH_MENU, &mem->menu_mensa);
     printf("[RESPONSABILE] Menu caricato: %d Primi, %d Secondi, %d Dolci/Caffè.\n", mem->menu_mensa.num_primi, mem->menu_mensa.num_secondi, mem->menu_mensa.num_dolci);
+    if (mem->menu_mensa.num_primi == 0 ||
+        mem->menu_mensa.num_secondi == 0 ||
+        mem->menu_mensa.num_dolci == 0) {
+        fprintf(stderr, "[RESPONSABILE] ERRORE: il menu deve contenere almeno un elemento per categoria.\n");
+        shared_memory_del(mem, shm_id);
+        semafori_del(sem_id);
+        msgqueue_del(msg_id);
+        return EXIT_FAILURE;
+    }
 
     stats statistiche_sim;
     memset(&statistiche_sim, 0, sizeof(stats));
@@ -84,6 +93,12 @@ int main(int argc, char *argv[])
         for(int i = 0; i < mem->menu_mensa.num_secondi; i++) {
             mem->porzioni_secondi_rimanenti[i] = configurino.avg_refill_secondi;
         }
+        // azzeramento richieste di pausa
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        for(int i = 1; i <= NUM_STAZIONI; i++) {
+            mem->operatore_in_pausa_ruolo[i] = 0;
+        }
+        sem_signal(sem_id, SEM_MUTEX_SHM);
 
         if(assegna_ruoli(&configurino, mem) == -1) {
             fprintf(stderr, "[RESPONSABILE] ERRORE: Impossibile assegnare i ruoli. Configurazione non valida.\n");
@@ -94,10 +109,6 @@ int main(int argc, char *argv[])
             sem_wait(sem_id, SEM_MUTEX_SHM);
             processi_totali = configurino.nof_workers + mem->utenti_totali;
             sem_signal(sem_id, SEM_MUTEX_SHM);
-            for (int i = 0; i < processi_totali; i++) {
-                sem_signal(sem_id, SEM_INIZIO_GIORNO);
-            }
-            
             break; 
         }
 
@@ -224,9 +235,11 @@ int main(int argc, char *argv[])
         sem_signal(sem_id, SEM_MUTEX_SHM);
 
 
-        // ok, si  può partire con il giorno dopo
-        for (int i = 0; i < processi_totali; i++) {
-            sem_signal(sem_id, SEM_FINE_GIORNO);
+        // I figli devono passare al giorno successivo solo se ce n'è uno
+        if (giorno < configurino.sim_duration) {
+            for (int i = 0; i < processi_totali; i++) {
+                sem_signal(sem_id, SEM_FINE_GIORNO);
+            }
         }
     }
 
@@ -245,9 +258,9 @@ int main(int argc, char *argv[])
     processi_totali = configurino.nof_workers + mem->utenti_totali;
     sem_signal(sem_id, SEM_MUTEX_SHM);
 
-    // sveglia di tutti i figli che sono rimasti bloccati ad aspettare l'inizio del giorno 6
     for (int i = 0; i < processi_totali; i++) {
         sem_signal(sem_id, SEM_INIZIO_GIORNO);
+        sem_signal(sem_id, SEM_FINE_GIORNO);
     }
 
     printf("[RESPONSABILE] Attesa terminazione processi figli...\n");

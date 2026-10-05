@@ -63,6 +63,9 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     mem->price_coffee = config->price_coffee;
 
     mem->max_pause = config->nof_pause;
+    for(int i = 0; i <= NUM_STAZIONI; i++) {
+        mem->operatore_in_pausa_ruolo[i] = 0;
+    }
 
     mem->casse_bloccate = 0; // All'inizio  nesuna è bloccata
     mem->stop_duration = config->stop_duration;
@@ -128,6 +131,17 @@ void msgqueue_send(int msg_id, const void* msg, size_t data_size)
     {
         ErrExit("Errore msgsnd sulla message queue");
     }
+}
+
+int msgqueue_send_nonblocking(int msg_id, const void* msg, size_t data_size)
+{
+    if (msgsnd(msg_id, msg, data_size, IPC_NOWAIT) == 0)
+        return 1;
+
+    if (errno == EAGAIN)
+        return 0;
+
+    ErrExit("Errore msgsnd non bloccante sulla message queue");
 }
 
 void msgqueue_recv(int msg_id, const void* msg, size_t data_size, long mtype)

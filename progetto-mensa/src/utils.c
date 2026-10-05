@@ -139,7 +139,7 @@ int assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
     int tempi_medi[4] = {config->avg_srvc_primi, config->avg_srvc_main_course, config->avg_srvc_coffee, config->avg_srvc_cassa};
     int ruoli_enum[4] = {RUOLO_PRIMI, RUOLO_SECONDI, RUOLO_COFFEE, RUOLO_CASSA};
 
-    int cap_tot = 0;
+    //int cap_tot = 0;
     int totale_tempi = 0;
 
     for (int i = 0; i < 4; i++) {
@@ -147,15 +147,15 @@ int assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
             fprintf(stderr, "Errore: la stazione %d non ha postazioni disponibili.\n", i);
             return -1;
         }
-        cap_tot += posti_max[i];
+        //cap_tot += posti_max[i];
         totale_tempi += tempi_medi[i];
     }
 
-    if (config->nof_workers > cap_tot) {
+    /*if (config->nof_workers > cap_tot) {
         fprintf(stderr, "Errore: lavoratori (%d) superiori alle postazioni totali (%d).\n", 
                 config->nof_workers, cap_tot);
         return -1;
-    }
+    }*/
 
 
     if (totale_tempi <= 0) {

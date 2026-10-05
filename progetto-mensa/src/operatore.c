@@ -1,6 +1,5 @@
 #include "../include/supportOperatore.h"
 
-
 int main(int argc, char *argv[])
 {
     if (argc < 5)
@@ -24,7 +23,7 @@ int main(int argc, char *argv[])
     srand((unsigned int)(getpid() ^ time(NULL)));
 
     // DEBUG, poi togliere
-    //printf("[OPERATORE %d] Inizializzazione completata (Indice: %d). Segnalazione al responsabile.\n", getpid(), indice);
+    // printf("[OPERATORE %d] Inizializzazione completata (Indice: %d). Segnalazione al responsabile.\n", getpid(), indice);
     sem_signal(sem_id, SEM_SYNC);
 
     while (mem->sim_attiva)
@@ -36,6 +35,7 @@ int main(int argc, char *argv[])
             break;
 
         int mio_ruolo = mem->ruolo_operatore[indice];
+        int ruolo_effettivo = mio_ruolo;
 
         if (mio_ruolo != RUOLO_NON_ASSEGNATO)
         {
@@ -44,40 +44,69 @@ int main(int argc, char *argv[])
             sem_signal(sem_id, SEM_MUTEX_SHM);
         }
 
-        switch (mio_ruolo)
+        while (mem->mensa_aperta)
         {
+            if (mio_ruolo == RUOLO_NON_ASSEGNATO)
+            {
+                // controllo se posso sostituire qualcuno che va in pausa
+                sem_wait(sem_id, SEM_MUTEX_SHM);
+                for (int i = 1; i <= NUM_STAZIONI; i++)
+                {
+                    if (mem->operatore_in_pausa_ruolo[i] > 0)
+                    {
+                        mem->operatore_in_pausa_ruolo[i]--;
+                        ruolo_effettivo = i;
+                        break;
+                    }
+                }
+                sem_signal(sem_id, SEM_MUTEX_SHM);
+            }
+
+            switch (ruolo_effettivo)
+            {
             case RUOLO_PRIMI:
-                //printf("[OPERATORE %d] Assegnato alla stazione PRIMI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, mio_ruolo, MSGQUEUE_PRIMI_TYPE, mem->avg_srvc_primi);
+                // printf("[OPERATORE %d] Assegnato alla stazione PRIMI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, MSGQUEUE_PRIMI_TYPE, mem->avg_srvc_primi);
                 break;
-                
+
             case RUOLO_SECONDI:
-                //printf("[OPERATORE %d] Assegnato alla stazione SECONDI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, mio_ruolo, MSGQUEUE_SECONDI_TYPE, mem->avg_srvc_secondi);
+                // printf("[OPERATORE %d] Assegnato alla stazione SECONDI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, MSGQUEUE_SECONDI_TYPE, mem->avg_srvc_secondi);
                 break;
-                
+
             case RUOLO_COFFEE:
-                //printf("[OPERATORE %d] Assegnato alla stazione CAFFE'. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, mio_ruolo, MSGQUEUE_CAFFE_TYPE, mem->avg_srvc_coffee);
+                // printf("[OPERATORE %d] Assegnato alla stazione CAFFE'. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, MSGQUEUE_CAFFE_TYPE, mem->avg_srvc_coffee);
                 break;
-                
+
             case RUOLO_CASSA:
-                //printf("[OPERATORE %d] Assegnato alla CASSA. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_cassa(msg_id, sem_id, mem, mio_ruolo);
+                // printf("[OPERATORE %d] Assegnato alla CASSA. Giorno %d.\n", getpid(), mem->giorno_in_corso);
+                gestisci_cassa(msg_id, sem_id, mem, ruolo_effettivo);
                 break;
-                
+
             case RUOLO_NON_ASSEGNATO:
-                //printf("[OPERATORE %d] Nessun ruolo assegnato. In pausa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
+                // printf("[OPERATORE %d] Nessun ruolo assegnato. In pausa per il giorno %d.\n", getpid(), mem->giorno_in_corso);
+                // aspetto un po' prima di ricontrollare se c'è qualcuno in pausa
+                usleep(10000);
                 break;
-                
+
             default:
                 break;
+            }
+
+            // l'idea è che i sostituti sostituiscano soltanto per la durata della pausa,
+            // quindi nell'arco di una giornata di lavoro faranno più mansioni
+            if (mio_ruolo == RUOLO_NON_ASSEGNATO && ruolo_effettivo != RUOLO_NON_ASSEGNATO)
+            {
+                // rilasciamo il ruolo temporaneo per essere riassegnati
+                ruolo_effettivo = RUOLO_NON_ASSEGNATO;
+            }
         }
         sem_signal(sem_id, SEM_GIORNO_CONCLUSO); // giorno finiti
-        sem_wait(sem_id, SEM_FINE_GIORNO); // si aspetta che inizi domani
+        sem_wait(sem_id, SEM_FINE_GIORNO);       // si aspetta che inizi domani
     }
 
-    //printf("[OPERATORE %d] Terminazione processo.\n", getpid());
+    // printf("[OPERATORE %d] Terminazione processo.\n", getpid());
     shmdt(mem);
     return EXIT_SUCCESS;
 }

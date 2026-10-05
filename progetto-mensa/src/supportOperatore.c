@@ -1,4 +1,16 @@
 #include "../include/supportOperatore.h"
+
+#define DURATA_PAUSA 500000
+
+static void invia_risposta(int msg_id, const void *msg, size_t data_size,
+                           MemoriaCondivisa *mem)
+{
+    while (mem->mensa_aperta &&
+           !msgqueue_send_nonblocking(msg_id, msg, data_size)) {
+        usleep(1000);
+    }
+}
+
 void gestisci_pausa(int sem_id, MemoriaCondivisa *mem, int mio_ruolo, int *counter_pause)
 {
     int in_pausa = 0;
@@ -10,16 +22,25 @@ void gestisci_pausa(int sem_id, MemoriaCondivisa *mem, int mio_ruolo, int *count
         mem->statistiche_day.tot_pause++;
         (*counter_pause)++;
         in_pausa = 1;
+
+        if (mio_ruolo > RUOLO_NON_ASSEGNATO && mio_ruolo <= NUM_STAZIONI) {
+            mem->operatore_in_pausa_ruolo[mio_ruolo]++;
+        }
         //printf("[OPERATORE %d] Vado in pausa! (Pausa %d di %d). Colleghi rimasti: %d\n", getpid(), *counter_pause, mem->max_pause, mem->operatori_attivi[mio_ruolo]);
     }
     sem_signal(sem_id, SEM_MUTEX_SHM); 
 
     if (in_pausa)
     {
-        usleep(500000); // Simulazione pausa
+        usleep(DURATA_PAUSA);
         
         sem_wait(sem_id, SEM_MUTEX_SHM);
         mem->operatori_attivi[mio_ruolo]++;
+
+        if (mio_ruolo > RUOLO_NON_ASSEGNATO && mio_ruolo <= NUM_STAZIONI && mem->operatore_in_pausa_ruolo[mio_ruolo] > 0) {
+            mem->operatore_in_pausa_ruolo[mio_ruolo]--;
+        }
+
         sem_signal(sem_id, SEM_MUTEX_SHM);
 
         //printf("[OPERATORE %d] Fine pausa. Torno al bancone. Colleghi attivi: %d\n", getpid(), mem->operatori_attivi[mio_ruolo]);
@@ -43,7 +64,7 @@ void gestisci_stazione(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ru
             usleep(tempo);
             
             msg.mtype = msg.pid_utente;
-            msgqueue_send(msg_id, &msg, MSGSTAZIONI_DATA_SIZE);
+            invia_risposta(msg_id, &msg, MSGSTAZIONI_DATA_SIZE, mem);
         }
         else
         {
@@ -89,7 +110,7 @@ void gestisci_cassa(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo
             MsgCassa ricevuta;
             ricevuta.mtype = msg.pid_utente; 
             ricevuta.totale = totale;
-            msgqueue_send(msg_id, &ricevuta, MSGCASSA_DATA_SIZE);
+            invia_risposta(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, mem);
 
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.ricavo += totale;
