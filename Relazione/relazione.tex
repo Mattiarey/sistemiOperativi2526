@@ -120,20 +120,9 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
 \begin{itemize}
     \item \textbf{\texttt{resp\_mensa}:} Gestisce la simulazione, l'IO, i ruoli e il monitoraggio dello stato complessivo, refilla le stazioni, \dots.
     \item \textbf{\texttt{operatore}:} Lavora nella postazione che gli è stata attribuita ad inizio turno (se non gli è stato assegnato nessun compito sostituisce i suoi colleghi quando vanno in pausa) e ogni tanto va in pausa. Le postazioni sono tutte uguali (e usano la stessa funzione), tranne la cassa che funziona in modo diverso. 
-    \item \textbf{\texttt{utente}:} Entra in mensa e sceglie randomicamente dal menù cosa vuole mangiare, quindi va alle postazioni e se il cibo c'è lo prende, paga, si siede al tavolo con altri utenti e mangia.
-\end{itemize}
-%%%%%
-\subsection{Architettura del Software}
-
-Dunque il software è stato progettato seguendo una struttura modulare, suddividendo le responsabilità logiche in eseguibili distinti per garantire una chiara separazione dei compiti tra il coordinatore e i coordinati:
-
-\begin{itemize}
-    \item \textbf{\texttt{resp\_mensa}:} Il modulo principale e coordinatore del sistema. Gestisce l'allocazione iniziale delle risorse IPC (memoria condivisa, semafori e coda di messaggi), la lettura dei file di configurazione, la generazione dei processi figli e la stesura finale delle statistiche su file \texttt{.csv}.
-    \item \textbf{\texttt{operatore}:} Il modulo che rappresenta il personale di cassa. Gestisce l'interazione con gli utenti, l'elaborazione dei pagamenti (inclusa la gestione del \emph{communication disorder}) e il flusso dei vassoi o dei ticket.
-    \item \textbf{\texttt{utente}:} Il modulo che modella il comportamento del cliente della mensa. Simula l'arrivo, l'attesa del proprio turno, il pagamento alla cassa, la fruizione del pasto e l'uscita dalla struttura.
+    \item \textbf{\texttt{utente}:} Entra in mensa e sceglie randomicamente dal menù cosa vuole mangiare, quindi va alle postazioni e se il cibo c'è lo prende, paga insieme ai membri del suo gruppo e poi va a sedersi ad un tavolo.
 \end{itemize}
 
-La comunicazione tra questi moduli avviene interamente tramite meccanismi di IPC di tipo System V (o POSIX), disaccoppiando lo spazio di memoria dei singoli eseguibili e sincronizzandone le operazioni critiche.
 
 % Esempio di inserimento immagine (deve esserci un file immagine nella stessa cartella)
 %\begin{figure}[htbp]
