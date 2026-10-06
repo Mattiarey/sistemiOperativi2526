@@ -71,7 +71,7 @@
 \vspace{0.5cm}
 \begin{abstract}
 \noindent
-Questo progetto si basa completamente sul file \texttt{resp\_mensa.c}: è questo processo che crea le risorse condivise, è lui che crea gli altri processi con le fork e gli execve ed è sempre lui che gestisce la simulazione e le statistiche.
+Questo progetto si basa completamente sul file \texttt{resp\_mensa.c}: legge le configurazioni, crea i processi e gestisce tutto quanto.
 
 Dal momento che sono creati, gli altri processi sono indipendenti, o meglio, grazie ai semafori che comandano la simulazione e la memoria condivisa, gli viene dato un ambiente nel quale non possono fare cose sbagliate.
 
@@ -104,10 +104,36 @@ Il sistema è configurabile interamente tramite file esterni, disaccoppiando i p
 % ==========================================
 \section{Analisi e Progettazione}
 % ==========================================
-In questa sezione si illustra l'architettura logica del sistema o del programma sviluppato. 
 
+Questa sezione descrive le scelte architetturali, la struttura dei moduli e il modello di esecuzione adottato per la simulazione della mensa.
+
+\subsection{Flusso di Esecuzione e Ciclo di Vita}
+Il sistema viene avviato tramite l'eseguibile principale \texttt{resp\_mensa}. All'avvio, il processo legge i parametri di configurazione da file (utilizzando un file di default se non diversamente specificato da linea di comando), alloca le risorse IPC necessarie e assume il ruolo di coordinatore. 
+
+Tramite chiamate successive di \texttt{fork()} ed \texttt{execve()}, il responsabile genera i processi figli che impersonano gli \texttt{operatori} e gli \texttt{utenti}. Da questo momento in poi, come in un vero contesto lavorativo, il coordinatore predispone l'ambiente e la sincronizzazione, e apre la porta della mensa virtuale lasciando che i processi figli operino in modo autonomo secondo le regole della simulazione. 
+
+Al termine delle giornate previste, il processo principale si occupa di raccogliere le statistiche, stamparne uno schema sullo standard output, esportare le statistiche finali su file \texttt{.csv}, inviare i segnali di terminazione e deallocare correttamente tutte le risorse IPC.
+
+\subsection{Architettura e Separazione dei Compiti}
+Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e soprattutto per avere un programma veloce e modulare, il codice è stato suddiviso in tre eseguibili principali a cui ne sono stati aggiunti altri due per le task aggiuntive del compito completo.
+
+\begin{itemize}
+    \item \textbf{\texttt{resp\_mensa}:} Gestisce la simulazione, l'IO, i ruoli e il monitoraggio dello stato complessivo, refilla le stazioni, \dots.
+    \item \textbf{\texttt{operatore}:} Lavora nella postazione che gli è stata attribuita ad inizio turno (se non gli è stato assegnato nessun compito sostituisce i suoi colleghi quando vanno in pausa) e ogni tanto va in pausa. Le postazioni sono tutte uguali (e usano la stessa funzione), tranne la cassa che funziona in modo diverso. 
+    \item \textbf{\texttt{utente}:} Entra in mensa e sceglie randomicamente dal menù cosa vuole mangiare, quindi va alle postazioni e se il cibo c'è lo prende, paga, si siede al tavolo con altri utenti e mangia.
+\end{itemize}
+%%%%%
 \subsection{Architettura del Software}
-Spiega come sono strutturati i moduli, i processi o i thread. Se necessario, puoi inserire uno schema logico:
+
+Dunque il software è stato progettato seguendo una struttura modulare, suddividendo le responsabilità logiche in eseguibili distinti per garantire una chiara separazione dei compiti tra il coordinatore e i coordinati:
+
+\begin{itemize}
+    \item \textbf{\texttt{resp\_mensa}:} Il modulo principale e coordinatore del sistema. Gestisce l'allocazione iniziale delle risorse IPC (memoria condivisa, semafori e coda di messaggi), la lettura dei file di configurazione, la generazione dei processi figli e la stesura finale delle statistiche su file \texttt{.csv}.
+    \item \textbf{\texttt{operatore}:} Il modulo che rappresenta il personale di cassa. Gestisce l'interazione con gli utenti, l'elaborazione dei pagamenti (inclusa la gestione del \emph{communication disorder}) e il flusso dei vassoi o dei ticket.
+    \item \textbf{\texttt{utente}:} Il modulo che modella il comportamento del cliente della mensa. Simula l'arrivo, l'attesa del proprio turno, il pagamento alla cassa, la fruizione del pasto e l'uscita dalla struttura.
+\end{itemize}
+
+La comunicazione tra questi moduli avviene interamente tramite meccanismi di IPC di tipo System V (o POSIX), disaccoppiando lo spazio di memoria dei singoli eseguibili e sincronizzandone le operazioni critiche.
 
 % Esempio di inserimento immagine (deve esserci un file immagine nella stessa cartella)
 %\begin{figure}[htbp]
