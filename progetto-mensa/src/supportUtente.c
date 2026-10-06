@@ -97,11 +97,12 @@ void fine_scorte(int sem_id, int id_gruppo, MemoriaCondivisa *mem)
 {
     sem_wait(sem_id, SEM_MUTEX_SHM);
     mem->statistiche_day.utenti_non_serviti++;
-    mem->componenti_gruppo[id_gruppo]--;
+
+    mem->arrivati_in_cassa[id_gruppo]++;
 
     if (mem->arrivati_in_cassa[id_gruppo] == mem->componenti_gruppo[id_gruppo])
     {
-        for (int i = 0; i < mem->componenti_gruppo[id_gruppo]; i++)
+        for (int i = 0; i < mem->componenti_gruppo[id_gruppo] - 1; i++)
         {
             sem_signal(sem_id, SEM_GRUPPI_START + id_gruppo);
         }

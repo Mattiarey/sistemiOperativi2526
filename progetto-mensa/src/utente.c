@@ -5,7 +5,7 @@ int main(int argc, char *argv[])
     if (argc < 5)
     {
         fprintf(stderr, "Uso: %s <shm_id> <sem_id> <msg_id> <indiceSpawn>\n", argv[0]);
-        exit(EXIT_FAILURE); 
+        exit(EXIT_FAILURE);
     }
 
     int shm_id = atoi(argv[1]);
@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
 
     // inizializzazione seed per il random value
     srand((unsigned int)getpid() ^ (unsigned int)time(NULL));
-    //printf("[UTENTE %d] Entrato in mensa.\n", getpid());
+    // printf("[UTENTE %d] Entrato in mensa.\n", getpid());
     sem_signal(sem_id, SEM_SYNC);
 
     while (mem->sim_attiva)
@@ -33,9 +33,8 @@ int main(int argc, char *argv[])
         if (!mem->sim_attiva)
             break;
 
-        //printf("[UTENTE %d] Iniziato il giorno %d.\n", getpid(), mem->giorno_in_corso);
+        // printf("[UTENTE %d] Iniziato il giorno %d.\n", getpid(), mem->giorno_in_corso);
 
-        
         int tipo_ticket = assegna_ticket();
 
         // inizio attesa
@@ -47,114 +46,139 @@ int main(int argc, char *argv[])
         int vuole_secondo = 1, scelta_secondo = rand() % mem->menu_mensa.num_secondi;
         int vuole_dolce_caffe = rand() % 2;
         int scelta_DC = 0;
-        if (vuole_dolce_caffe) {
+        if (vuole_dolce_caffe)
+        {
             scelta_DC = rand() % mem->menu_mensa.num_dolci;
         }
+
+        int ha_preso_primo = 0;
+        int ha_preso_secondo = 0;
+        int ha_preso_caffe = 0;
 
         int piatti_presi = 0;
         int ha_rinunciato = 0;
 
         if (vuole_primo)
         {
-            vuole_primo = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, mem->menu_mensa.primi[scelta_primo], mem);
-            
-            if (vuole_primo == CHIUSURA_MENSA) {
+            int esito_primo = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, mem->menu_mensa.primi[scelta_primo], mem);
+            if (esito_primo == CHIUSURA_MENSA)
+            {
                 ha_rinunciato = 1;
             }
-
-            else if(vuole_primo == SCORTE_ESAURITE)
+            else if (esito_primo == EROGAZIONE_AVVENUTA)
             {
-                //printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_primo);
+                ha_preso_primo = 1;
+            }
+            else if (esito_primo == SCORTE_ESAURITE)
+            {
+                // printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_primo);
 
-                for(int i = 1; i < mem->menu_mensa.num_primi; i++)
+                for (int i = 1; i < mem->menu_mensa.num_primi; i++)
                 {
                     int prossima_scelta = (scelta_primo + i) % mem->menu_mensa.num_primi;
-                    
-                    vuole_primo = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, mem->menu_mensa.primi[prossima_scelta], mem);
 
-                    if (vuole_primo == CHIUSURA_MENSA) {
+                    int esito_alt = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, mem->menu_mensa.primi[prossima_scelta], mem);
+
+                    if (esito_alt == CHIUSURA_MENSA)
+                    {
                         ha_rinunciato = 1;
                         break;
                     }
-
-                    if(vuole_primo == EROGAZIONE_AVVENUTA)  
+                    if (esito_alt == EROGAZIONE_AVVENUTA)
+                    {
+                        ha_preso_primo = 1;
                         break;
+                    }
                 }
 
-                //if(vuole_primo == SCORTE_ESAURITE)
-                //printf("[UTENTE %d] Tutti i primi terminati, si passa ai secondi. \n", getpid());
+                // if(vuole_primo == SCORTE_ESAURITE)
+                // printf("[UTENTE %d] Tutti i primi terminati, si passa ai secondi. \n", getpid());
             }
         }
-        if (ha_rinunciato || vuole_primo == CHIUSURA_MENSA || vuole_primo == SCORTE_ESAURITE) vuole_primo = 0;
-        
+        /*if (ha_rinunciato || vuole_primo == CHIUSURA_MENSA || vuole_primo == SCORTE_ESAURITE)
+            vuole_primo = 0;*/
 
         if (!ha_rinunciato && vuole_secondo)
         {
-            vuole_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, mem->menu_mensa.secondi[scelta_secondo], mem);
+            int esito_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, mem->menu_mensa.secondi[scelta_secondo], mem);
 
-            if (vuole_secondo == CHIUSURA_MENSA) {
+            if (esito_secondo == CHIUSURA_MENSA)
+            {
                 ha_rinunciato = 1;
             }
-
-            else if(vuole_secondo == SCORTE_ESAURITE)
+            else if (esito_secondo == EROGAZIONE_AVVENUTA)
             {
-                //printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_secondo);
+                ha_preso_secondo = 1;
+            }
 
-                for(int i = 1; i < mem->menu_mensa.num_secondi; i++)
+            else if (vuole_secondo == SCORTE_ESAURITE)
+            {
+                // printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_secondo);
+
+                for (int i = 1; i < mem->menu_mensa.num_secondi; i++)
                 {
                     int prossima_scelta = (scelta_secondo + i) % mem->menu_mensa.num_secondi;
-                    
-                    vuole_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, mem->menu_mensa.secondi[prossima_scelta], mem);
+                    int esito_alt = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, mem->menu_mensa.secondi[prossima_scelta], mem);
 
-                    if (vuole_secondo == CHIUSURA_MENSA) {
+                    if (esito_alt == CHIUSURA_MENSA)
+                    {
                         ha_rinunciato = 1;
                         break;
                     }
-
-                    if(vuole_secondo == EROGAZIONE_AVVENUTA)  
+                    if (esito_alt == EROGAZIONE_AVVENUTA)
+                    {
+                        ha_preso_secondo = 1;
                         break;
+                    }
                 }
-                //if(vuole_secondo == SCORTE_ESAURITE)
-                //printf("[UTENTE %d] Tutti i secondi terminati, si passa al dolce/caffè. \n", getpid());
+                // if(vuole_secondo == SCORTE_ESAURITE)
+                // printf("[UTENTE %d] Tutti i secondi terminati, si passa al dolce/caffè. \n", getpid());
             }
         }
-        if (ha_rinunciato || vuole_secondo == CHIUSURA_MENSA || vuole_secondo == SCORTE_ESAURITE) vuole_secondo = 0;
+        /*if (ha_rinunciato || vuole_secondo == CHIUSURA_MENSA || vuole_secondo == SCORTE_ESAURITE)
+            vuole_secondo = 0;*/
 
-        if (!ha_rinunciato && vuole_dolce_caffe){
-            vuole_dolce_caffe = prendi_caffe(sem_id, msg_id, &piatti_presi, mem->menu_mensa.dolci[scelta_DC], mem);
-            if(vuole_dolce_caffe == CHIUSURA_MENSA){
+        if (!ha_rinunciato && vuole_dolce_caffe)
+        {
+            int esito_caffe = prendi_caffe(sem_id, msg_id, &piatti_presi, mem->menu_mensa.dolci[scelta_DC], mem);
+
+            if (esito_caffe == CHIUSURA_MENSA)
+            {
                 ha_rinunciato = 1;
             }
+            else if (esito_caffe == EROGAZIONE_AVVENUTA)
+            {
+                ha_preso_caffe = 1;
+            }
         }
-        if (ha_rinunciato || vuole_dolce_caffe == CHIUSURA_MENSA || vuole_dolce_caffe == SCORTE_ESAURITE) vuole_dolce_caffe = 0;
+        /*if (ha_rinunciato || vuole_dolce_caffe == CHIUSURA_MENSA || vuole_dolce_caffe == SCORTE_ESAURITE)
+            vuole_dolce_caffe = 0;*/
 
         if (!ha_rinunciato && piatti_presi > 0)
         {
-            if (check_componenti_gruppo(sem_id, mem, indiceSpawn) == CHIUSURA_MENSA) 
+            if (check_componenti_gruppo(sem_id, mem, indiceSpawn) == CHIUSURA_MENSA)
             {
                 ha_rinunciato = 1;
             }
-
-            else if (pagamento(msg_id, vuole_primo, vuole_secondo, vuole_dolce_caffe, indiceSpawn, tipo_ticket, sem_id, piatti_presi, mem) == CHIUSURA_MENSA) 
-            {
-                ha_rinunciato = 1;
-            } 
-            else if (consumazione(sem_id, &piatti_presi, mem) == CHIUSURA_MENSA) 
+            else if (pagamento(msg_id, ha_preso_primo, ha_preso_secondo, ha_preso_caffe, indiceSpawn, tipo_ticket, sem_id, piatti_presi, mem) == CHIUSURA_MENSA)
             {
                 ha_rinunciato = 1;
             }
-
+            else if (consumazione(sem_id, &piatti_presi, mem) == CHIUSURA_MENSA)
+            {
+                ha_rinunciato = 1;
+            }
         }
 
         float tempo_trascorso = 0.0f;
         clock_gettime(CLOCK_MONOTONIC, &fine_attesa);
-        tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) + 
+        tempo_trascorso = (float)(fine_attesa.tv_sec - inizio_attesa.tv_sec) +
                           (float)(fine_attesa.tv_nsec - inizio_attesa.tv_nsec) / 1e9f;
 
-        if (ha_rinunciato) 
+        if (ha_rinunciato)
         {
-            //printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa. Abbandono.\n", getpid());
-            
+            // printf("[UTENTE %d] La mensa ha chiuso mentre ero in attesa. Abbandono.\n", getpid());
+
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.utenti_non_serviti++;
             mem->statistiche_day.utenti_rinunciatari_coda++;
@@ -181,11 +205,11 @@ int main(int argc, char *argv[])
             sem_signal(sem_id, SEM_MUTEX_SHM);
         }
 
-        //printf("[UTENTE %d] Giorno %d terminato", getpid(), mem->giorno_in_corso);
-        sem_signal(sem_id, SEM_GIORNO_CONCLUSO); 
-        sem_wait(sem_id, SEM_FINE_GIORNO);       
+        // printf("[UTENTE %d] Giorno %d terminato", getpid(), mem->giorno_in_corso);
+        sem_signal(sem_id, SEM_GIORNO_CONCLUSO);
+        sem_wait(sem_id, SEM_FINE_GIORNO);
     }
-    //printf("[UTENTE %d] Simulazione terminata, detach memoria condivisa e terminazione", getpid());
+    // printf("[UTENTE %d] Simulazione terminata, detach memoria condivisa e terminazione", getpid());
     shmdt(mem);
     return EXIT_SUCCESS;
 }
