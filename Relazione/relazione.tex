@@ -59,7 +59,7 @@
 }
 \author{
     \textbf{Autori:} Rey Mattia e Lorenzo Blua \\
-    \textbf{Matricole:}  1143424 e y  \\
+    \textbf{Matricole:}  1143424 e 1144450  \\
 }
 \date{2025/2026}
 
@@ -133,7 +133,31 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
 %\end{figure}
 
 \subsection{Scelte Progettuali e Strutture Dati}
-Motiva le scelte implementative. Ad esempio, perché hai scelto i thread anziché i processi? Quali strutture dati condivise sono state protette da race conditions?
+\subsubsection*{Algoritmo di Assegnazione degli Operatori}
+Per decidere quanti operatori mandare a ogni bancone, abbiamo evitato di inserire numeri fissi nel codice. Visto che i tempi medi cambiano in base al file di configurazione, abbiamo scritto una funzione (\texttt{assegna\_ruoli}) che fa i calcoli in automatico:
+\begin{enumerate}
+    \item \textbf{Copertura Base:} Per prima cosa, mettiamo un operatore a ogni stazione per essere sicuri che la mensa possa funzionare e non rimanga sguarnita.
+    \item \textbf{Distribuzione Proporzionale:} Gli operatori rimanenti vengono assegnati calcolando la percentuale del tempo medio di ogni stazione (\texttt{avg\_srvc\_*}). Chi ci mette di più a servire, riceve più personale.
+    \item \textbf{Limite Fisico:} L'algoritmo fa sempre un check per non superare il numero massimo di postazioni fisiche disponibili per quel bancone (\texttt{NOF\_WK\_SEATS\_*}).
+    \item \textbf{Smaltimento dei Resti:} Quando facciamo le divisioni in C per calcolare le proporzioni, i decimali vengono troncati e avanza sempre qualche operatore. Questi "resti" li assegniamo con un ciclo \texttt{while} alla stazione più lenta che ha ancora spazio fisico.
+\end{enumerate}
+Così facendo, l'assegnazione degli operatori si calibra in automatico sui tempi di servizio.
+
+\subsubsection*{Code di Messaggi al posto delle Pipe}
+Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece delle Pipe. Con così tanti processi in gioco, usare le Pipe per capire chi stava parlando con chi sarebbe stato un casino. Le code ci hanno semplificato la vita grazie al parametro \texttt{mtype}, usando un solo \texttt{msg\_id} per tutto il sistema:
+\begin{itemize}
+    \item \textbf{Richiesta:} L'utente fa l'ordine inviando un messaggio con \texttt{mtype} uguale alla stazione (ad esempio \texttt{MSGQUEUE\_PRIMI\_TYPE}).
+    \item \textbf{Risposta:} L'operatore estrae l'ordine, aspetta il tempo necessario per cucinare o fare lo scontrino, e invia la risposta mettendo come \texttt{mtype} il \texttt{PID} dell'utente che l'ha chiamato. In questo modo siamo sicuri al 100\% che ogni utente ritiri solo il proprio piatto e non quello di un altro.
+\end{itemize}
+
+\subsubsection*{Come funzionano le Pause}
+Per le pause degli operatori volevamo evitare di bloccare la fila nei momenti di punta, quindi abbiamo usato un approccio basato sui "tempi morti". 
+L'operatore cerca di prendere un'ordinazione dalla coda messaggi usando il flag non bloccante \texttt{IPC\_NOWAIT}. Se la \texttt{msgrcv} va in errore (cioè non c'è nessuno in fila in quel preciso momento), l'operatore capisce che ha un attimo di respiro e prova ad andare in pausa chiamando \texttt{gestisci\_pausa()}. A quel punto, controlla in memoria condivisa se c'è almeno un altro collega al bancone: se sì, scala il semaforo e si prende la pausa, altrimenti resta al suo posto e ritenta dopo.
+
+\subsubsection*{Gestione Ticket e Lettura del Menu}
+Per gestire il VIP ticket richiesto dalla consegna, abbiamo usato la funzione \texttt{rand()} per dare il biglietto all'80\% degli utenti appena vengono creati. Prima di andare in cassa, se un utente ha il ticket, deve per forza fare una \texttt{sem\_wait} su un semaforo dedicato (\texttt{SEM\_LETTORE\_TICKET}) e "perdere" 15 secondi virtuali per simulare la scansione del badge. Quando poi arriva in cassa, l'operatore legge il suo stato dal messaggio e gli applica uno sconto del 20\% sul totale.
+
+Per il file \texttt{menu.txt}, abbiamo usato un formato banalissimo indicando la categoria con una singola lettera (\texttt{P:}, \texttt{S:}, \texttt{D:}). Il \texttt{responsabile\_mensa} legge il file riga per riga all'avvio e riempie un array nella Memoria Condivisa, in modo che poi ogni utente possa guardare il menù e scegliere i piatti a caso.
 
 % ==========================================
 \section{Implementazione}
