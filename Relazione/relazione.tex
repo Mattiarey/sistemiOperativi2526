@@ -134,7 +134,7 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
 
 \subsection{Scelte Progettuali e Strutture Dati}
 \subsubsection*{Algoritmo di Assegnazione degli Operatori}
-Per decidere quanti operatori mandare a ogni bancone, abbiamo evitato di inserire numeri fissi nel codice. Visto che i tempi medi cambiano in base al file di configurazione, abbiamo scritto una funzione (\texttt{assegna\_ruoli}) che fa i calcoli in automatico:
+Per decidere quanti operatori mandare a ogni bancone, come richiesto dalla consegna, abbiamo evitato di inserire numeri fissi nel codice. Visto che i tempi medi cambiano in base al file di configurazione, abbiamo scritto una funzione (\texttt{assegna\_ruoli}) che fa i calcoli in automatico:
 \begin{enumerate}
     \item \textbf{Copertura Base:} Per prima cosa, mettiamo un operatore a ogni stazione per essere sicuri che la mensa possa funzionare e non rimanga sguarnita.
     \item \textbf{Distribuzione Proporzionale:} Gli operatori rimanenti vengono assegnati calcolando la percentuale del tempo medio di ogni stazione (\texttt{avg\_srvc\_*}). Chi ci mette di più a servire, riceve più personale.
@@ -151,44 +151,67 @@ Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece 
 \end{itemize}
 
 \subsubsection*{Come funzionano le Pause}
-Per le pause degli operatori volevamo evitare di bloccare la fila nei momenti di punta, quindi abbiamo usato un approccio basato sui "tempi morti". 
-L'operatore cerca di prendere un'ordinazione dalla coda messaggi usando il flag non bloccante \texttt{IPC\_NOWAIT}. Se la \texttt{msgrcv} va in errore (cioè non c'è nessuno in fila in quel preciso momento), l'operatore capisce che ha un attimo di respiro e prova ad andare in pausa chiamando \texttt{gestisci\_pausa()}. A quel punto, controlla in memoria condivisa se c'è almeno un altro collega al bancone: se sì, scala il semaforo e si prende la pausa, altrimenti resta al suo posto e ritenta dopo.
+Per le pause degli operatori volevamo evitare di bloccare la coda, quindi abbiamo usato un approccio basato sui `tempi morti'. 
+L'operatore cerca di prendere un'ordinazione dalla coda messaggi usando il flag non bloccante \texttt{IPC\_NOWAIT}. Se la \texttt{msgrcv} va in errore (cioè non c'è nessuno in fila in quel preciso momento), l'operatore capisce che ha un attimo di respiro e prova ad andare in pausa chiamando \texttt{gestisci\_pausa()}. A quel punto, controlla in memoria condivisa se c'è almeno un altro operatore per sostituirlo: se sì, scala il semaforo e si prende la pausa, altrimenti resta al suo posto e ritenta dopo.
 
 \subsubsection*{Gestione Ticket e Lettura del Menu}
-Per gestire il VIP ticket richiesto dalla consegna, abbiamo usato la funzione \texttt{rand()} per dare il biglietto all'80\% degli utenti appena vengono creati. Prima di andare in cassa, se un utente ha il ticket, deve per forza fare una \texttt{sem\_wait} su un semaforo dedicato (\texttt{SEM\_LETTORE\_TICKET}) e "perdere" 15 secondi virtuali per simulare la scansione del badge. Quando poi arriva in cassa, l'operatore legge il suo stato dal messaggio e gli applica uno sconto del 20\% sul totale.
+Per gestire il ticket richiesto dalla consegna, abbiamo usato la funzione \texttt{rand()} ed è stata impostata in modo che ogni utente abbia l'80\% di possibilità di avere il ticket. 
 
-Per il file \texttt{menu.txt}, abbiamo usato un formato banalissimo indicando la categoria con una singola lettera (\texttt{P:}, \texttt{S:}, \texttt{D:}). Il \texttt{responsabile\_mensa} legge il file riga per riga all'avvio e riempie un array nella Memoria Condivisa, in modo che poi ogni utente possa guardare il menù e scegliere i piatti a caso.
+Prima di andare in cassa, se un utente ha il ticket, deve per forza fare una \texttt{sem\_wait} su un semaforo dedicato (\texttt{SEM\_LETTORE\_TICKET}) e `perdere' 15 secondi virtuali per simulare la scansione del badge. Quando poi arriva in cassa, l'operatore legge il suo stato dal messaggio e gli applica uno sconto del 20\% sul totale.
+
+Il file \texttt{menu.txt} è stato scritto con un formato banalissimo indicando la categoria con una singola lettera (\texttt{P:}, \texttt{S:}, \texttt{D:}). Il \texttt{responsabile\_mensa} legge il file riga per riga all'avvio e riempie un array nella Memoria Condivisa, in modo che poi ogni utente possa guardare il menù e scegliere i piatti a caso.
 
 % ==========================================
 \section{Implementazione}
 % ==========================================
-Mostra e commenta i passaggi salienti del codice sorgente.
-
-Puoi inserire blocchi di codice formattati direttamente in LaTeX in questo modo:
-
-\begin{lstlisting}[language=C, caption={Esempio di creazione di un thread POSIX}]
-#include <pthread.h>
-#include <stdio.h>
-#include <stdlib.h>
-
-void* worker_function(void* arg) {
-    int thread_id = *((int*)arg);
-    printf("Thread %d in esecuzione...\n", thread_id);
-    pthread_exit(NULL);
-}
-
-int main() {
-    pthread_t thread;
-    int id = 1;
+\begin{lstlisting}[language=C, caption={Come il responsabile genera i processi figli}]
+void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice)
+{
+    pid_t pid = fork();
     
-    if (pthread_create(&thread, NULL, worker_function, &id) != 0) {
-        perror("Errore nella creazione del thread");
-        exit(EXIT_FAILURE);
+    // ... check se il PID e' -1
+
+    if (pid == 0)
+    {
+        char shm_buf[32];
+        char sem_buf[32];
+        char msg_buf[32];
+        char idx_buf[32];
+
+        // traduco gli int in "string", siccome gli argv devono essere stringhe
+        if (snprintf(shm_buf, sizeof(shm_buf), "%d", shm_id) < 0 ||
+            snprintf(sem_buf, sizeof(sem_buf), "%d", sem_id) < 0 ||
+            snprintf(msg_buf, sizeof(msg_buf), "%d", msg_id) < 0 ||
+            snprintf(idx_buf, sizeof(idx_buf), "%d", indice) < 0)
+        {
+            ErrExit("Errore nella conversione degli ID IPC per execve (funzione spawn)");
+        }
+
+        char *const argv_exec[] = {
+            (char *)exec_path,
+            shm_buf,
+            sem_buf,
+            msg_buf,
+            idx_buf,
+            NULL
+        };
+
+        execv(exec_path, argv_exec);
+        ErrExit("Errore execve del worker (funzione spawn)");
     }
-    
-    pthread_join(thread, NULL);
-    return 0;
 }
+\end{lstlisting}
+QUesto codice fa bla bla bla
+Usa queste primitive di sistema 
+è scritto così per questo motivo
+\begin{lstlisting}[language=C, caption={Operatore}]
+
+\end{lstlisting}
+\begin{lstlisting}[language=C, caption={Utente}]
+
+\end{lstlisting}
+\begin{lstlisting}[language=C, caption={Communication disorder}]
+
 \end{lstlisting}
 
 % ==========================================
