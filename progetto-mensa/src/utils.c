@@ -37,7 +37,7 @@ void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice
         };
 
         execv(exec_path, argv_exec);
-        ErrExit("Errore execve del worker (funzione spawn)");
+        ErrExit("Errore execv del worker (funzione spawn)");
     }
 }
 

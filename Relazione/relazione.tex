@@ -178,13 +178,12 @@ void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice
         char msg_buf[32];
         char idx_buf[32];
 
-        // traduco gli int in "string", siccome gli argv devono essere stringhe
         if (snprintf(shm_buf, sizeof(shm_buf), "%d", shm_id) < 0 ||
             snprintf(sem_buf, sizeof(sem_buf), "%d", sem_id) < 0 ||
             snprintf(msg_buf, sizeof(msg_buf), "%d", msg_id) < 0 ||
             snprintf(idx_buf, sizeof(idx_buf), "%d", indice) < 0)
         {
-            ErrExit("Errore nella conversione degli ID IPC per execve (funzione spawn)");
+            ErrExit("Errore nella conversione degli ID IPC per execv (funzione spawn)");
         }
 
         char *const argv_exec[] = {
@@ -197,16 +196,24 @@ void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice
         };
 
         execv(exec_path, argv_exec);
-        ErrExit("Errore execve del worker (funzione spawn)");
+        ErrExit("Errore execv del worker (funzione spawn)");
     }
 }
 \end{lstlisting}
-QUesto codice fa bla bla bla
-Usa queste primitive di sistema 
-è scritto così per questo motivo
+Questa è la funzione che viene eseguita ogni volta che bisogna creare un processo (sia in \texttt{resp\_mensa} che in \texttt{nuovi\_utenti}). Si occupa di gestire la system call \texttt{fork} e di predisporre gli argomenti per una chiamata a \texttt{execv}\footnote{Abbiamo usato questa funzione, wrapper di execve e importata dalla libreria \texttt{unistd.h}, in quanto permette fa ereditare implicitamente al processo corrente l'ambiente attuale e trovo che ci abbia risparmiato un po' di tempo.}. 
+
+Siccome gli \texttt{arg\_v} devono per forza essere stringhe abbiamo predisposto dei buffer e con la funzione \texttt{snprintf()} abbiamo fatto la conversione da intero per tutti gli id delle risorse che volevamo passare: quindi memoria condivisa, semafori, coda di messaggi e anche l'indice stesso del processo\footnote{Questa variabile è utilissima e Utente e Operatore la usano in maniera completamente diversa: all'utente serve per decidere il gruppo con cui mangiare, gli serve per pagare o anche per dire che se ne va dalla mensa; all'operatore invece serve a capire quale ruolo gli è stato assegnato per la giornata}. 
+
+Inoltre visto che una se \texttt{exec} viene eseguita con successo rimpiazza l'immagine del processo chiamante per implementare la gestione dell'errore è bastato mettere una semplice chiamata alla funzione di errore, dato che normalmente quel pezzo di codice non verrebbe mai eseguito. In questo modo si evita la necessità di controlli espliciti con un \texttt{if}.
+
 \begin{lstlisting}[language=C, caption={Operatore}]
 
 \end{lstlisting}
+
+Questo codice fa bla bla bla
+Usa queste primitive di sistema 
+è scritto così per questo motivo
+
 \begin{lstlisting}[language=C, caption={Utente}]
 
 \end{lstlisting}
