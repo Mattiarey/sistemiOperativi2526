@@ -4,6 +4,7 @@
 # - fusilli con cime di rapa
 # - aglio olio e peperoncino
 # - riso bianco
+# - pasta in bianco
 # 
 # SECONDI
 # - spezzatino di maiale
@@ -24,6 +25,7 @@ P:lasagna
 P:fusilli con cime di rapa
 P:aglio olio e peperoncino
 P:riso bianco
+P:pasta in bianco
 S:spezzatino di maiale
 S:straccetti di pollo con verdure
 S:birbe

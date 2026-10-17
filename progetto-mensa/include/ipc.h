@@ -49,8 +49,8 @@ typedef struct
 
 typedef struct
 {
-    int porzioni_primi_rimanenti[NUM_STAZIONI];
-    int porzioni_secondi_rimanenti[NUM_STAZIONI];
+    int porzioni_primi_rimanenti[MAX_OPZ_MENU];
+    int porzioni_secondi_rimanenti[MAX_OPZ_MENU];
     // dolci/caffe infiniti
     int tavoli_liberi;
     int utenti_in_coda;

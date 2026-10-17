@@ -162,6 +162,8 @@ int main(int argc, char *argv[])
                 mem->porzioni_primi_rimanenti[j] += configurino.avg_refill_primi;
                 if(mem->porzioni_primi_rimanenti[j] > configurino.max_porzioni_primi)
                     mem->porzioni_primi_rimanenti[j] = configurino.max_porzioni_primi;
+
+                //printf("[DEBUG OVERFLOW] Refill Primo %d completato. Lo Spezzatino (Secondo 0) ha ora %d porzioni! \n", j, mem->porzioni_secondi_rimanenti[0]);
             }
 
             // Refill Secondi

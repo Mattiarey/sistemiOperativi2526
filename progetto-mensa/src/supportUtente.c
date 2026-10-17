@@ -36,6 +36,9 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
             // Piatto ricevuto con successo
             (*piatti_presi)++;
             sem_signal(sem_id, sem_num); 
+
+            //printf("[UTENTE %d] Ho preso: %s \n", getpid(), nome_piatto);
+
             return EROGAZIONE_AVVENUTA;
         } 
         else 
