@@ -206,13 +206,63 @@ Siccome gli \texttt{arg\_v} devono per forza essere stringhe abbiamo predisposto
 
 Inoltre visto che una se \texttt{exec} viene eseguita con successo rimpiazza l'immagine del processo chiamante per implementare la gestione dell'errore è bastato mettere una semplice chiamata alla funzione di errore, dato che normalmente quel pezzo di codice non verrebbe mai eseguito. In questo modo si evita la necessità di controlli espliciti con un \texttt{if}.
 
-\begin{lstlisting}[language=C, caption={Operatore}]
+\begin{lstlisting}[language=C, caption={Operatore va in pausa}]
+void gestisci_pausa(int sem_id, MemoriaCondivisa *mem, int mio_ruolo, 
+    int *counter_pause)
+{
+    int in_pausa = 0;
+    sem_wait(sem_id, SEM_MUTEX_SHM);
+    if (*counter_pause < mem->max_pause && 
+        mem->operatori_attivi[mio_ruolo] > 1)
+    {
+        // ok pausa
+        mem->operatori_attivi[mio_ruolo]--;
+        mem->statistiche_day.tot_pause++;
+        (*counter_pause)++;
+        in_pausa = 1;
 
+        if (mio_ruolo > RUOLO_NON_ASSEGNATO && 
+            mio_ruolo <= NUM_STAZIONI) 
+
+            mem->operatore_in_pausa_ruolo[mio_ruolo]++;
+    }
+    sem_signal(sem_id, SEM_MUTEX_SHM); 
+
+    if (in_pausa)
+    {
+        usleep(DURATA_PAUSA);
+        
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        mem->operatori_attivi[mio_ruolo]++;
+
+        if (mio_ruolo > RUOLO_NON_ASSEGNATO && 
+            mio_ruolo <= NUM_STAZIONI && 
+            mem->operatore_in_pausa_ruolo[mio_ruolo] > 0) 
+
+            mem->operatore_in_pausa_ruolo[mio_ruolo]--;
+
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+    }
+    else
+    {
+        usleep(1000); 
+    }
+}
 \end{lstlisting}
 
-Questo codice fa bla bla bla
-Usa queste primitive di sistema 
-è scritto così per questo motivo
+Questa è la funzione che regola l'allontanamento temporaneo di un operatore dal bancone perché giustamente vuole andare in pausa. Idealmente vogliamo garantire sia la consistenza dei dati condivisi, sia la continuità del servizio all'interno della mensa, evitando che una stazione rimanga del tutto priva di personale.
+
+Prima di autorizzare la pausa, il codice verifica due condizioni: che l'operatore non abbia superato il numero massimo di pause consentite e che nella stazione ci sia almeno un operatore attivo (\texttt{operatori\_attivi > 1}).
+
+Per simulare il trascorrere del tempo del tempo della pausa è stata impiegata la funzione \texttt{usleep()}, utilizzata con due scopi distinti:
+\begin{itemize}
+\item In caso di pausa concessa: il processo esegue \texttt{usleep(DURATA\_PAUSA)} all'esterno della sezione critica. Rilasciare il mutex prima della sospensione è fondamentale per evitare di bloccare l'accesso alla memoria condivisa agli altri processi durante tutto il tempo di riposo.
+\item In caso di pausa negata: nel ramo \texttt{else} viene eseguita una breve attesa di un millisecondo (\texttt{usleep(1000)}). Abbiamo inserito questo ritardo per evitare che un ciclo di chiamate a vuoto generi una \textit{busy waiting} saturando inutilmente le risorse della CPU.
+\end{itemize}
+
+
+Per la gestione della sincronizzazione per la \texttt{MemoriaCondivisa} abbiamo utilizzato \texttt{sem\_wait} e \texttt{sem\_signal}\footnote{La risorsa \texttt{SEM\_MUTEX\_SHM} viene impiegata come un classico mutex binario per garantire la mutua esclusione durante la lettura e la modifica delle variabili in memoria condivisa.}. All'interno della sezione critica, il codice distingue le operazioni di modifica dello stato globale dell'operatore (in pausa o no) da quelle di tracciamento specifico\footnote{In riferimento agli \texttt{if} a riga 14 e 29} (quale ruolo ricopre). Tramite un controllo sui limiti di \texttt{mio\_ruolo}, la funzione garantisce che l'incremento del contatore \texttt{operatore\_in\_pausa\_ruolo} avvenga solo in presenza di un ruolo valido. Questo evita accessi fuori limite agli array della memoria condivisa in caso di operatori non assegnati, preservando l'integrità del segmento di memoria senza interrompere il flusso d'esecuzione del processo.
+
 
 \begin{lstlisting}[language=C, caption={Utente}]
 
