@@ -1,5 +1,7 @@
 #include "../include/supportUtente.h"
 #define TEMPO_MANGIARE 5
+#define LETTURA_BADGE 15
+#define PAGAMENTO 30
 
 
 int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa* mem)
@@ -150,8 +152,7 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
             return CHIUSURA_MENSA; 
         }
         
-        // 15 per leggere il badge
-        long long nsecs_lettura = (long long)15 * (mem->n_nano_secs / 60); 
+        long long nsecs_lettura = (long long)LETTURA_BADGE * (mem->n_nano_secs / 60); 
         usleep((unsigned int)(nsecs_lettura / 1000));
         
         sem_signal(sem_id, SEM_LETTORE_TICKET);
@@ -178,8 +179,7 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
     MsgCassa ricevuta;
     if (attendi_messaggio_non_bloccante(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), mem)) 
     {
-        // 30s per eseguire il pagamento
-        long long nsecs_pagamento = (long long)30 * (mem->n_nano_secs / 60); 
+        long long nsecs_pagamento = (long long)PAGAMENTO* (mem->n_nano_secs / 60); 
         usleep((unsigned int)(nsecs_pagamento / 1000)); 
 
         sem_signal(sem_id, SEM_STAZ_CASSA);

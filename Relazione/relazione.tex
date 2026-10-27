@@ -264,9 +264,51 @@ Per simulare il trascorrere del tempo del tempo della pausa è stata impiegata l
 Per la gestione della sincronizzazione per la \texttt{MemoriaCondivisa} abbiamo utilizzato \texttt{sem\_wait} e \texttt{sem\_signal}\footnote{La risorsa \texttt{SEM\_MUTEX\_SHM} viene impiegata come un classico mutex binario per garantire la mutua esclusione durante la lettura e la modifica delle variabili in memoria condivisa.}. All'interno della sezione critica, il codice distingue le operazioni di modifica dello stato globale dell'operatore (in pausa o no) da quelle di tracciamento specifico\footnote{In riferimento agli \texttt{if} a riga 14 e 29} (quale ruolo ricopre). Tramite un controllo sui limiti di \texttt{mio\_ruolo}, la funzione garantisce che l'incremento del contatore \texttt{operatore\_in\_pausa\_ruolo} avvenga solo in presenza di un ruolo valido. Questo evita accessi fuori limite agli array della memoria condivisa in caso di operatori non assegnati, preservando l'integrità del segmento di memoria senza interrompere il flusso d'esecuzione del processo.
 
 
-\begin{lstlisting}[language=C, caption={Utente}]
+\begin{lstlisting}[language=C, caption={Pagamento utente}]
+int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem)
+{
+    if (tipo_ticket == UTENTE_W_TICKET) {
+        if (attendi_in_coda_non_bloccante(sem_id, SEM_LETTORE_TICKET, mem) == 0) {
+            return CHIUSURA_MENSA; 
+        }
+        
+        long long nsecs_lettura = (long long)LETTURA_BADGE * (mem->n_nano_secs / 60); 
+        usleep((unsigned int)(nsecs_lettura / 1000));
+        
+        sem_signal(sem_id, SEM_LETTORE_TICKET);
+    }
 
+    if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CASSA, mem) == 0) {
+        return CHIUSURA_MENSA;
+    }
+
+
+    MsgCassa msg_da_inviare;
+    // ... inizializzazione messaggio
+    msgqueue_send(msg_id, &msg_da_inviare, MSGCASSA_DATA_SIZE);
+
+    
+    MsgCassa ricevuta;
+    if (attendi_messaggio_non_bloccante(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), mem)) 
+    {
+        long long nsecs_pagamento = (long long)PAGAMENTO* (mem->n_nano_secs / 60); 
+        usleep((unsigned int)(nsecs_pagamento / 1000)); 
+
+        sem_signal(sem_id, SEM_STAZ_CASSA);
+        return EROGAZIONE_AVVENUTA;
+    } 
+    else 
+    {
+        // La mensa ha chiuso prima che il cassiere inviasse la ricevuta
+        while(msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
+        
+        //printf("[UTENTE %d] La mensa ha chiuso prima di ricevere lo scontrino!\n", getpid());
+        sem_signal(sem_id, SEM_STAZ_CASSA);
+        return CHIUSURA_MENSA;
+    }
+}
 \end{lstlisting}
+Questa funzione nella sua prima iterazione aveva un problema enorme: c'erano decisamente troppi parametri, il che causava un overhead enorme in quanto non ci stavano tutti nei registri e dovevano essere messi nello stack e moltiplicato per tutti i processi utente che devono eseguire questa funzione si creava un bel casotto.
 \begin{lstlisting}[language=C, caption={Communication disorder}]
 
 \end{lstlisting}
