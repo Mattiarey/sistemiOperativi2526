@@ -64,9 +64,33 @@ int main(int argc, char *argv[])
         spawn(PATH_OPERATORE, shm_id, sem_id, msg_id, i);
         // il ruolo verrà deciso basandosi su i
     }
-    for(int i = 0; i < configurino.nof_users; i++){
-        spawn(PATH_UTENTE, shm_id, sem_id, msg_id, i);
+
+    int utenti_creati = 0;
+    int id_gruppo_corrente = 0;
+    while (utenti_creati < configurino.nof_users) 
+    {
+        int dim_gruppo = (rand() % configurino.max_users_per_group) + 1;
+
+        if (utenti_creati + dim_gruppo > configurino.nof_users) 
+        {
+            dim_gruppo = configurino.nof_users - utenti_creati;
+        }
+
+        mem->componenti_gruppo[id_gruppo_corrente] = dim_gruppo;
+        mem->arrivati_in_cassa[id_gruppo_corrente] = 0;
+
+        for (int k = 0; k < dim_gruppo; k++) 
+        {
+            spawn(PATH_UTENTE, shm_id, sem_id, msg_id, id_gruppo_corrente);
+            utenti_creati++;
+        }
+        
+        id_gruppo_corrente++;
     }
+
+    /*for(int i = 0; i < configurino.nof_users; i++){
+        spawn(PATH_UTENTE, shm_id, sem_id, msg_id, i);
+    }*/
 
     
     int totale_figli = configurino.nof_workers + configurino.nof_users;
@@ -95,9 +119,11 @@ int main(int argc, char *argv[])
         }
         // azzeramento richieste di pausa
         sem_wait(sem_id, SEM_MUTEX_SHM);
-        for(int i = 1; i <= NUM_STAZIONI; i++) {
+        for(int i = 1; i <= NUM_STAZIONI; i++) 
+        {
             mem->operatore_in_pausa_ruolo[i] = 0;
         }
+        memset(mem->arrivati_in_cassa, 0, sizeof(mem->arrivati_in_cassa));
         sem_signal(sem_id, SEM_MUTEX_SHM);
 
         if(assegna_ruoli(&configurino, mem) == -1) {

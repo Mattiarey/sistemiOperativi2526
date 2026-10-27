@@ -111,7 +111,7 @@ int main(int argc, char *argv[])
                 ha_preso_secondo = 1;
             }
 
-            else if (vuole_secondo == SCORTE_ESAURITE)
+            else if (esito_secondo == SCORTE_ESAURITE)
             {
                 // printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_secondo);
 

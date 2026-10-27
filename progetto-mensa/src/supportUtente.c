@@ -120,6 +120,8 @@ int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
     sem_wait(sem_id, SEM_MUTEX_SHM);
     mem->arrivati_in_cassa[id_gruppo]++;
 
+    //printf("[DEBUG GRUPPO %d] Utente %d arrivato al punto cassa (%d su %d)\n", id_gruppo, getpid(), mem->arrivati_in_cassa[id_gruppo], mem->componenti_gruppo[id_gruppo]);
+
     if (mem->componenti_gruppo[id_gruppo] > mem->arrivati_in_cassa[id_gruppo])
     {
         // Non sono l'ultimo, metto in attesa il semaforo del gruppo in attesa dell'ultimo componente
@@ -130,6 +132,8 @@ int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
     }
     else
     {
+        //printf("[DEBUG GRUPPO %d] Gruppo al completo (%d/%d)! Andiamo tutti a pagare.\n", id_gruppo, mem->arrivati_in_cassa[id_gruppo], mem->componenti_gruppo[id_gruppo]);
+
         sem_signal(sem_id, SEM_MUTEX_SHM);
 
         // Sono l'ulitmo, libero tutti i componenti del gruppo (tranne me pk non mi sono mai messo in wait)
