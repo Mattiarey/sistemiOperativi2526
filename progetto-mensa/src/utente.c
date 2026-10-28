@@ -156,11 +156,19 @@ int main(int argc, char *argv[])
 
         if (!ha_rinunciato && piatti_presi > 0)
         {
+            MsgCassa richiesta_cassa;
+            richiesta_cassa.num_primi = ha_preso_primo;
+            richiesta_cassa.num_secondi = ha_preso_secondo;
+            richiesta_cassa.num_coffee = ha_preso_caffe;
+            richiesta_cassa.id_gruppo = indiceSpawn;
+            richiesta_cassa.tipo_ticket = tipo_ticket;
+
+
             if (check_componenti_gruppo(sem_id, mem, indiceSpawn) == CHIUSURA_MENSA)
             {
                 ha_rinunciato = 1;
             }
-            else if (pagamento(msg_id, ha_preso_primo, ha_preso_secondo, ha_preso_caffe, indiceSpawn, tipo_ticket, sem_id, piatti_presi, mem) == CHIUSURA_MENSA)
+            else if (pagamento(msg_id, sem_id, &richiesta_cassa, mem) == CHIUSURA_MENSA)
             {
                 ha_rinunciato = 1;
             }
@@ -195,8 +203,8 @@ int main(int argc, char *argv[])
         }
         else
         {
-            //printf("[DEBUG STATS PRIMO UTENTE %d] vuole_primo: %d, ha_preso_primo: %d \n", getpid(), vuole_primo, ha_preso_primo);
-            //printf("[DEBUG STATS SECONDO UTENTE %d] vuole_secondo: %d, ha_preso_secondo: %d \n", getpid(), vuole_secondo, ha_preso_secondo);
+            // printf("[DEBUG STATS PRIMO UTENTE %d] vuole_primo: %d, ha_preso_primo: %d \n", getpid(), vuole_primo, ha_preso_primo);
+            // printf("[DEBUG STATS SECONDO UTENTE %d] vuole_secondo: %d, ha_preso_secondo: %d \n", getpid(), vuole_secondo, ha_preso_secondo);
 
             // l'utente ha completato l'intero percorso con successo
             sem_wait(sem_id, SEM_MUTEX_SHM);

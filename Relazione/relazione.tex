@@ -265,9 +265,10 @@ Per la gestione della sincronizzazione per la \texttt{MemoriaCondivisa} abbiamo 
 
 
 \begin{lstlisting}[language=C, caption={Pagamento utente}]
-int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem)
+int pagamento(int msg_id, int sem_id, MsgCassa *richiesta, MemoriaCondivisa *mem)
 {
-    if (tipo_ticket == UTENTE_W_TICKET) {
+    // fila per leggere il ticket
+    if (richiesta->tipo_ticket == UTENTE_W_TICKET) {
         if (attendi_in_coda_non_bloccante(sem_id, SEM_LETTORE_TICKET, mem) == 0) {
             return CHIUSURA_MENSA; 
         }
@@ -278,17 +279,18 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
         sem_signal(sem_id, SEM_LETTORE_TICKET);
     }
 
+    // fila per pagare
     if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CASSA, mem) == 0) {
         return CHIUSURA_MENSA;
     }
 
 
-    MsgCassa msg_da_inviare;
-    // ... inizializzazione messaggio
-    msgqueue_send(msg_id, &msg_da_inviare, MSGCASSA_DATA_SIZE);
+    richiesta->mtype = MSGQUEUE_REQUEST_TYPE;
+    richiesta->pid_utente = getpid();
+    msgqueue_send(msg_id, richiesta, MSGCASSA_DATA_SIZE);
 
     
-    MsgCassa ricevuta;
+    MsgCassa ricevuta; 
     if (attendi_messaggio_non_bloccante(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), mem)) 
     {
         long long nsecs_pagamento = (long long)PAGAMENTO* (mem->n_nano_secs / 60); 
@@ -299,16 +301,31 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
     } 
     else 
     {
-        // La mensa ha chiuso prima che il cassiere inviasse la ricevuta
+        // La mensa ha chiuso prima che il cassiere inviasse lo scontrino
         while(msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
         
-        //printf("[UTENTE %d] La mensa ha chiuso prima di ricevere lo scontrino!\n", getpid());
         sem_signal(sem_id, SEM_STAZ_CASSA);
         return CHIUSURA_MENSA;
     }
 }
 \end{lstlisting}
-Questa funzione nella sua prima iterazione aveva un problema enorme: c'erano decisamente troppi parametri, il che causava un overhead enorme in quanto non ci stavano tutti nei registri e dovevano essere messi nello stack e moltiplicato per tutti i processi utente che devono eseguire questa funzione si creava un bel casotto.
+La funzione \texttt{pagamento} implementa il flusso di interazione tra il processo \texttt{Utente} e la postazione della cassa.
+
+Nella sua prima iterazione, la firma di questa funzione presentava evidenti criticità di progettazione: richiedeva ben sette parametri interi consecutivi, violando quello che abbiamo visto nel corso di architetture degli elaboratori. Questo problema, moltiplicato per tutti i processi utente eseguiti ogni giorno della simulazione ci ha portato ad ipotizzare un overhead prestazionale dovuto al superamento del limite dei registri della CPU (obbligando il passaggio di argomenti tramite lo stack), in realtà abbiamo visto che il costo di queste operazioni in memoria è del tutto trascurabile rispetto a quello delle chiamate di sistema per la sincronizzazione (IPC). Abbiamo comunque voluto riscriverlo e la criticità è stata risolta raggruppando i parametri direttamente all'interno della struttura \texttt{MsgCassa* richiesta}, passata per riferimento.
+
+L'algoritmo di pagamento si articola nei seguenti passaggi:
+\begin{enumerate}
+\item \textbf{Gestione del Badge:} Se l'utente dispone del ticket, si mette in coda per il lettore scannerizzandolo tramite l'acquisizione del semaforo \texttt{SEM\_LETTORE\_TICKET}.
+\item \textbf{Coda alla Cassa:} L'utente si inserisce nella fila per il pagamento acquisendo il semaforo \texttt{SEM\_STAZ\_CASSA}.
+\item \textbf{Richiesta al Cassiere:} Viene inviata una richiesta di pagamento completando il messaggio (già inizializzato nella funzione chiamante) con il proprio PID e il tipo di richiesta.
+\item \textbf{Attesa e Pagamento:} Il processo si mette in ascolto sulla coda di messaggi in attesa dello scontrino. Una volta ricevuto, viene simulato il tempo fisico del pagamento tramite \texttt{usleep()} proporzionato al tempo di simulazione.
+\end{enumerate}
+
+Per amministrare questo flusso sono impiegate diverse primitive IPC: le funzioni sui semafori regolano l'accesso fisico alle code, mentre lo scambio di informazioni con il cassiere è demandato alla coda di messaggi\footnote{L'invio avviene tramite \texttt{msgqueue\_send()}, incapsulando i dati nella struttura \texttt{MsgCassa}.}.
+
+Un dettaglio architetturale fondamentale di questa funzione è come reagisce agli eventi globali della simulazione. Tutti i tentativi di accesso alle risorse condivise (sia l'attesa ai semafori\footnote{Tramite la funzione \texttt{attendi\_in\_coda\_non\_bloccante()}.} sia la ricezione dei messaggi\footnote{Tramite \texttt{attendi\_messaggio\_non\_bloccante()}.}) sono implementati in modalità non bloccante usando il \textit{polling} controllato.
+Questa scelta è strettamente necessaria: qualora il processo \texttt{resp\_mensa} dichiarasse la chiusura della struttura, gli utenti in coda devono poter annullare l'attesa. Se avessimo utilizzato primitive bloccanti standard, i processi utente sarebbero rimasti in stallo all'interno delle code, incapaci di recepire il segnale di terminazione.
+Infine, nel caso in cui la mensa chiuda \textit{durante} l'attesa dello scontrino, il ramo di gestione dell'errore prevede un ciclo \texttt{while} combinato con il flag \texttt{IPC\_NOWAIT} per effettuare un \textit{flush} rapido di eventuali messaggi residui in coda, sbloccando definitivamente il processo e rilasciando le risorse.
 \begin{lstlisting}[language=C, caption={Communication disorder}]
 
 \end{lstlisting}

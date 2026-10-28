@@ -31,7 +31,7 @@ int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo);
 /**
  * @brief Comunica all'operatore di cassa tramite una coda di messaggi ed effettua il pagamento
  */
-int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem);
+int pagamento(int msg_id, int sem_id, MsgCassa *richiesta, MemoriaCondivisa *mem);
 
 /**
  * @brief Trova un tavolo e consuma il pasto

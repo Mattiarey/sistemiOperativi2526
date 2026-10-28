@@ -143,11 +143,9 @@ int check_componenti_gruppo(int sem_id, MemoriaCondivisa *mem, int id_gruppo)
     return EROGAZIONE_AVVENUTA;
 }
 
-// ci sono un po' troppi parametri, conviene creare una struttura
-int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, int id_gruppo, int tipo_ticket, int sem_id, int piatti_presi, MemoriaCondivisa* mem)
+int pagamento(int msg_id, int sem_id, MsgCassa *richiesta, MemoriaCondivisa *mem)
 {
-    (void)piatti_presi;
-    if (tipo_ticket == UTENTE_W_TICKET) {
+    if (richiesta->tipo_ticket == UTENTE_W_TICKET) {
         if (attendi_in_coda_non_bloccante(sem_id, SEM_LETTORE_TICKET, mem) == 0) {
             return CHIUSURA_MENSA; 
         }
@@ -164,16 +162,9 @@ int pagamento(int msg_id, int vuole_primo, int vuole_secondo, int vuole_caffe, i
 
     //printf("[UTENTE %d] È in cassa a pagare per %d piatti.\n", getpid(), piatti_presi);
 
-    MsgCassa msg_da_inviare;
-    msg_da_inviare.mtype = MSGQUEUE_REQUEST_TYPE;
-    msg_da_inviare.pid_utente = getpid();
-    msg_da_inviare.num_primi = vuole_primo;
-    msg_da_inviare.num_secondi = vuole_secondo;
-    msg_da_inviare.num_coffee = vuole_caffe;
-    msg_da_inviare.id_gruppo = id_gruppo;
-    msg_da_inviare.tipo_ticket = tipo_ticket;
-    
-    msgqueue_send(msg_id, &msg_da_inviare, MSGCASSA_DATA_SIZE);
+    richiesta->mtype = MSGQUEUE_REQUEST_TYPE;
+    richiesta->pid_utente = getpid();
+    msgqueue_send(msg_id, richiesta, MSGCASSA_DATA_SIZE);
 
     
     MsgCassa ricevuta;
