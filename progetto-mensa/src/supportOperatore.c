@@ -60,7 +60,9 @@ void gestisci_stazione(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ru
 
         if (msgrcv(msg_id, &msg, MSGSTAZIONI_DATA_SIZE, mtype_coda, IPC_NOWAIT) != -1)
         {
-            unsigned int tempo = calcola_tempo_servizio(avg_srvc_time, 50, mem);
+            int perc = (mio_ruolo == RUOLO_COFFEE) ? 80 : 50;
+            unsigned int tempo = calcola_tempo_servizio(avg_srvc_time, perc, mem);
+
             usleep(tempo);
             
             msg.mtype = msg.pid_utente;
@@ -98,7 +100,7 @@ void gestisci_cassa(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo
         MsgCassa msg;
         if (msgrcv(msg_id, &msg, MSGCASSA_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1)
         {
-            unsigned int tempo = calcola_tempo_servizio(mem->avg_srvc_cassa, 50, mem);
+            unsigned int tempo = calcola_tempo_servizio(mem->avg_srvc_cassa, 20, mem);
             usleep(tempo);
 
             float totale = ((float)msg.num_primi * mem->price_primi) + ((float)msg.num_secondi * mem->price_secondi) + ((float)msg.num_coffee * mem->price_coffee);

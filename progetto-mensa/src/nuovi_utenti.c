@@ -35,6 +35,9 @@ int main(int argc, char *argv[])
 
     for (int i = 0; i < config.n_new_users; i++)
     {
+        mem->componenti_gruppo[start_idx + i] = 1;
+        mem->arrivati_in_cassa[start_idx + i] = 0;
+
         spawn(PATH_UTENTE, shm_id, sem_id, msg_id, start_idx + i);
         
         // Se no resp mensa lo fa iniziare il giorno dopo
