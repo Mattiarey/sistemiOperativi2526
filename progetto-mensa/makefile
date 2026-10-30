@@ -11,7 +11,7 @@ INCLUDE_DIR := -Iinclude
 
 #  == FLAGS ==
 CC         := gcc
-CFLAGS     := -g -Wall -Wextra -Werror -Wvla -Wpedantic -Wconversion -O0 -I$(SRC_DIR) -D_GNU_SOURCE
+CFLAGS     := -g -Wall -Wextra -Werror -Wvla -Wpedantic -Wconversion -O0 -I$(SRC_DIR) -D_GNU_SOURCE -fsanitize=address
 
 # === Liste dei file sorgente ===
 SRCS := $(wildcard $(SRC_DIR)/*.c)

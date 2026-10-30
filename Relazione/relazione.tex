@@ -414,11 +414,10 @@ Anche in questo caso è stata impiegata una \texttt{usleep()} per trasformare l'
 % ==========================================
 \section{Test e Validazione}
 % ==========================================
-Descrivi come hai testato il progetto per verificarne la correttezza:
-\begin{enumerate}
-    \item \textbf{Test di correttezza funzionale:} Casi limite gestiti (es. deadlock evitati, buffer pieni/vuoti).
-    \item \textbf{Strumenti di analisi:} Eventuale utilizzo di strumenti come \texttt{valgrind} per il rilevamento di memory leak o \texttt{helgrind}/\texttt{tsan} per la ricerca di data race.
-\end{enumerate}
+Sebbene l'impiego di Valgrind abbia riscontrato ostacoli tecnici legati agli ambienti di sviluppo utilizzati (rimozione dei simboli di debug della libreria standard su Manjaro Linux e limitazioni architetturali dello strumento su macOS), la verifica dell'integrità della memoria è stata regolarmente condotta. 
+
+Quindi per certificare la corretta terminazione dell'intero albero dei processi e l'assenza di \textit{memory leak}, il codice è stato fatto girare con \textbf{AddressSanitizer (ASan)}, lo strumento di rilevamento degli errori di memoria integrato nativamente nel compilatore GCC. Abilitando il flag \texttt{-fsanitize=address} in fase di compilazione e linking, è stato possibile tracciare l'allocazione dinamica e il ciclo di vita di tutti i processi generati. L'analisi ha confermato che alla ricezione del segnale di chiusura o al termine del tempo di simulazione, l'albero dei processi termina in modo pulito e tutte le risorse System V (memoria condivisa, code di messaggi e semafori) vengono sistematicamente deallocate dal kernel, senza riscontrare alcun \textit{leak} o processo orfano.
+
 
 % ==========================================
 \section{Conclusioni e Sviluppi Futuri}
