@@ -21,6 +21,7 @@
 \definecolor{codegray}{rgb}{0.5,0.5,0.5}
 \definecolor{codepurple}{rgb}{0.58,0,0.82}
 \definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\newcommand{\vir}[1]{``#1''}
 
 \lstdefinestyle{mystyle}{
     backgroundcolor=\color{backcolour},   
@@ -42,7 +43,7 @@
 }
 \lstset{style=mystyle}
 
-% --- INestigazione HEADER E FOOTER ---
+% --- Intestigazione HEADER E FOOTER ---
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{Relazione di Laboratorio: Sistemi Operativi}
@@ -99,7 +100,10 @@ L'obiettivo principale del sistema è la gestione corretta e robusta della conco
     \item \textbf{Persistenza e Analisi dei Dati:} Aggregare lo stato della simulazione su base giornaliera e produrre report statistici strutturati su file in formato \texttt{.csv} al termine dell'esecuzione.
 \end{itemize}
 
-Il sistema è configurabile interamente tramite file esterni, disaccoppiando i parametri di simulazione (numero di utenti, numero delle giornate, \dots) dal codice sorgente, come richiesto dalla consegna.
+Ci è stato possibile compilare tutti questi file sorgente dando al \texttt{MakeFile} \vir{più teste}: si compilano separatamente tutti i sorgenti in file oggetto. Il sistema separa logicamente gli oggetti dotati di \textit{entry point} (quindi contenenti la funzione \texttt{main}, come \texttt{resp\_mensa} e \texttt{operatore}) dalle librerie di funzioni condivise. In questo modo si riesce a fare il linking degli entry point con tutti i moduli di supporto. Producendo così la molteplicità di eseguibili richiesti per il progetto.
+
+Inoltre il sistema è configurabile interamente tramite file esterni, disaccoppiando i parametri di simulazione (numero di utenti, numero delle giornate, \dots) dal codice sorgente, come richiesto dalla consegna.
+
 
 % ==========================================
 \section{Analisi e Progettazione}
@@ -112,7 +116,7 @@ Il sistema viene avviato tramite l'eseguibile principale \texttt{resp\_mensa}. A
 
 Tramite chiamate successive di \texttt{fork()} ed \texttt{execve()}, il responsabile genera i processi figli che impersonano gli \texttt{operatori} e gli \texttt{utenti}. Da questo momento in poi, come in un vero contesto lavorativo, il coordinatore predispone l'ambiente e la sincronizzazione, e apre la porta della mensa virtuale lasciando che i processi figli operino in modo autonomo secondo le regole della simulazione. 
 
-Al termine delle giornate previste, il processo principale si occupa di raccogliere le statistiche, stamparne uno schema sullo standard output, esportare le statistiche finali su file \texttt{.csv}, inviare i segnali di terminazione e deallocare correttamente tutte le risorse IPC.
+Al termine delle giornate previste (oppure al raggiungimento del \vir{\textit{overload threshold}}), il processo principale si occupa di raccogliere le statistiche, stamparne uno schema sullo standard output, esportare le statistiche finali su file \texttt{.csv}\footnote{è particolarmente facile per l'operatore scrivere le statistiche in quanto non fa altro che andare a manipolare i dati presenti sulla memoria condivisa, che sono stati messi lì dai vari processi \texttt{operatore}.}, inviare i segnali di terminazione e deallocare correttamente tutte le risorse IPC.
 
 \subsection{Architettura e Separazione dei Compiti}
 Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e soprattutto per avere un programma veloce e modulare, il codice è stato suddiviso in tre eseguibili principali a cui ne sono stati aggiunti altri due per le task aggiuntive del compito completo.
@@ -120,7 +124,7 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
 \begin{itemize}
     \item \textbf{\texttt{resp\_mensa}:} Gestisce la simulazione, l'IO, i ruoli e il monitoraggio dello stato complessivo, refilla le stazioni, \dots.
     \item \textbf{\texttt{operatore}:} Lavora nella postazione che gli è stata attribuita ad inizio turno (se non gli è stato assegnato nessun compito sostituisce i suoi colleghi quando vanno in pausa) e di tanto in tanto usufruisce di una delle pause. Le postazioni sono tutte uguali (e usano la stessa funzione), tranne la cassa che funziona in modo diverso. 
-    \item \textbf{\texttt{utente}:} Entra in mensa e sceglie casualmente dal menù cosa vuole mangiare, quindi va alle postazioni e se c'è prende il cibo che ha scelto, paga insieme ai membri del suo gruppo e poi va a sedersi ad un tavolo.
+    \item \textbf{\texttt{utente}:} Entra in mensa e sceglie casualmente dal menù cosa vuole mangiare, quindi va alle postazioni e se c'è prende il cibo che ha scelto, paga insieme ai membri del suo gruppo\footnote{Che si coordinano usando un semaforo } e poi va a sedersi ad un tavolo.
 \end{itemize}
 
 \subsection{Scelte Progettuali e Strutture Dati}
@@ -128,14 +132,14 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
 Per decidere quanti operatori mandare a ogni bancone, come richiesto dalla consegna, abbiamo evitato di inserire numeri fissi nel codice. Visto che i tempi medi cambiano in base al file di configurazione, abbiamo scritto una funzione (\texttt{assegna\_ruoli}) che fa i calcoli in automatico:
 \begin{enumerate}
     \item \textbf{Copertura Base:} Per prima cosa, mettiamo un operatore a ogni stazione per essere sicuri che la mensa possa funzionare e non rimanga sguarnita.
-    \item \textbf{Distribuzione Proporzionale:} Gli operatori rimanenti vengono assegnati calcolando la percentuale del tempo medio di ogni stazione (\texttt{avg\_srvc\_*}). In sostanza più una stazione è "lunga" da servire più personale le verrà assegnato.
+    \item \textbf{Distribuzione Proporzionale:} Gli operatori rimanenti vengono assegnati calcolando la percentuale del tempo medio di ogni stazione (\texttt{avg\_srvc\_*}). In sostanza più una stazione è \vir{lunga} da servire più personale le verrà assegnato.
     \item \textbf{Limite Fisico:} L'algoritmo fa sempre un check per non superare il numero massimo di postazioni fisiche disponibili per quel bancone (\texttt{NOF\_WK\_SEATS\_*}).
-    \item \textbf{Smaltimento dei Resti:} Quando facciamo le divisioni in C per calcolare le proporzioni, i decimali vengono troncati e avanza sempre qualche operatore. Questi "resti" vengono assegnati con un ciclo \texttt{while} alla stazione più lenta che ha ancora spazio fisico.
+    \item \textbf{Smaltimento dei Resti:} Quando facciamo le divisioni in C per calcolare le proporzioni, i decimali vengono troncati e avanza sempre qualche operatore. Questi \vir{resti} vengono assegnati con un ciclo \texttt{while} alla stazione più lenta che ha ancora spazio fisico.
 \end{enumerate}
 Così facendo, l'assegnazione degli operatori si calibra in automatico sui tempi di servizio.
 
 \subsubsection*{Code di Messaggi al posto delle Pipe}
-Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece delle Pipe. Con così tanti processi in gioco, usando le Pipe, capire chi stava parlando con chi sarebbe stato un problema. Le code ci hanno semplificato il lavoro grazie al parametro \texttt{mtype}, usando un solo \texttt{msg\_id} per tutto il sistema:
+Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece delle Pipe. Con così tanti processi in gioco, usando le Pipe, capire chi stava parlando con chi sarebbe stato un problema. Le code ci hanno semplificato il lavoro grazie al parametro \texttt{mtype}, usando un solo \texttt{msg\_id} per tutto il sistema\footnote{Avessimo scelto di usare le pipe, per non fare casini avremmo dovuto creare due pipe per ogni coppia utente\-operatore.}:
 \begin{itemize}
     \item \textbf{Richiesta:} L'utente fa l'ordine inviando un messaggio con \texttt{mtype} uguale alla stazione (ad esempio \texttt{MSGQUEUE\_PRIMI\_TYPE}).
     \item \textbf{Risposta:} L'operatore estrae l'ordine, aspetta il tempo necessario per cucinare o fare lo scontrino, e invia la risposta mettendo come \texttt{mtype} il \texttt{PID} dell'utente che l'ha chiamato. In questo modo siamo sicuri al 100\% che ogni utente ritiri solo il proprio piatto e non quello di un altro.
@@ -401,7 +405,7 @@ Un operatore nel ruolo di cassiere esegue il codice subito sotto e non può fare
 \end{lstlisting}
 All'inizio del ciclo principale, il cassiere verifica lo stato della rete. Se \texttt{casse\_bloccate} è vero, il cassiere aspetta e utilizza l'istruzione \texttt{continue} per bypassare la lettura della coda dei messaggi (\texttt{msgrcv}), interrompendo di fatto l'emissione degli scontrini.
 
-Anche in questo caso è stata impiegata una \texttt{usleep()} per trasformare l'attesa in un \textit{polling controllato} a basso impatto sulla CPU. Durante la fase di debug è stata introdotta una variabile di stato locale (\texttt{check\_guasto}) che si assicura  che i messaggi di "Guasto" e di "Ripristino" vengano stampati a schermo una singola volta per ogni guasto, indipendentemente dal numero di iterazioni a vuoto effettuate dal cassiere.
+Anche in questo caso è stata impiegata una \texttt{usleep()} per trasformare l'attesa in un \textit{polling controllato} a basso impatto sulla CPU. Durante la fase di debug è stata introdotta una variabile di stato locale (\texttt{check\_guasto}) che si assicura  che i messaggi di \vir{Guasto} e di \vir{Ripristino} vengano stampati a schermo una singola volta per ogni guasto, indipendentemente dal numero di iterazioni a vuoto effettuate dal cassiere.
 % ==========================================
 \section{Test e Validazione}
 % ==========================================
@@ -420,5 +424,5 @@ La criticità maggiore è emersa nella gestione della chiusura della mensa e nel
 
 Per risolvere questa problematica si è optato per un'architettura basata su \textit{polling controllato} non bloccante. Questa scelta si è rivelata un compromesso efficace: combinando il flag \texttt{IPC\_NOWAIT} con sospensioni controllate e bilanciate tramite \texttt{usleep()}, è stato possibile mantenere un'alta reattività agli eventi globali comunque mantenendo basso il carico sulla CPU. 
 
-Anche la gestione dei resti e delle allocazioni dinamiche ha richiesto particolare attenzione ma abbiamo risolto compilando con \texttt{AddressSanitizer}, che ha garantito l'assenza di \textit{memory leak}.
+Anche la gestione dei resti e delle allocazioni dinamiche ha richiesto particolare attenzione ma abbiamo risolto compilando con \texttt{AddressSanitizer}, che ha garantito l'assenza di \textit{memory leak}. Ovviamente, come richiesto dalla consegna, oltre ad \texttt{AddressSanitizer} abbiamo messo anche tutte le altre flag.
 \end{document}
