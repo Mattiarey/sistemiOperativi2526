@@ -75,17 +75,17 @@ int main(int argc, char *argv[])
             {
             case RUOLO_PRIMI:
                 // printf("[OPERATORE %d] Assegnato alla stazione PRIMI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, MSGQUEUE_PRIMI_TYPE, mem->avg_srvc_primi);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo);
                 break;
 
             case RUOLO_SECONDI:
                 // printf("[OPERATORE %d] Assegnato alla stazione SECONDI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, MSGQUEUE_SECONDI_TYPE, mem->avg_srvc_secondi);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo);
                 break;
 
             case RUOLO_COFFEE:
                 // printf("[OPERATORE %d] Assegnato alla stazione CAFFE'. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, MSGQUEUE_CAFFE_TYPE, mem->avg_srvc_coffee);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo);
                 break;
 
             case RUOLO_CASSA:

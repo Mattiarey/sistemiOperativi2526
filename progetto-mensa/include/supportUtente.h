@@ -17,7 +17,7 @@
 /**
  * @brief Prende una porzione
  */
-int prendi_piatto(int sem_id, int msg_id, int sem_num, int* piatti_presi, int* porzioni_rimanenti, int indice_piatto, const char* nome_piatto, MemoriaCondivisa *mem);
+int prendi_piatto(int sem_id, int msg_id, int sem_num, int* piatti_presi, int indice_piatto, MemoriaCondivisa *mem);
 
 int prendi_caffe(int sem_id, int msg_id, int* piatti_presi, const char* nome_piatto, MemoriaCondivisa *mem);
 

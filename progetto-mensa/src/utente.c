@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
 
         if (vuole_primo)
         {
-            int esito_primo = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, scelta_primo, mem->menu_mensa.primi[scelta_primo], mem);
+            int esito_primo = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, scelta_primo, mem);
             if (esito_primo == CHIUSURA_MENSA)
             {
                 ha_rinunciato = 1;
@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
                 {
                     int prossima_scelta = (scelta_primo + i) % mem->menu_mensa.num_primi;
 
-                    int esito_alt = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, mem->porzioni_primi_rimanenti, prossima_scelta, mem->menu_mensa.primi[prossima_scelta], mem);
+                    int esito_alt = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, prossima_scelta, mem);
 
                     if (esito_alt == CHIUSURA_MENSA)
                     {
@@ -100,7 +100,7 @@ int main(int argc, char *argv[])
 
         if (!ha_rinunciato && vuole_secondo)
         {
-            int esito_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, scelta_secondo, mem->menu_mensa.secondi[scelta_secondo], mem);
+            int esito_secondo = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, scelta_secondo, mem);
 
             if (esito_secondo == CHIUSURA_MENSA)
             {
@@ -118,7 +118,7 @@ int main(int argc, char *argv[])
                 for (int i = 1; i < mem->menu_mensa.num_secondi; i++)
                 {
                     int prossima_scelta = (scelta_secondo + i) % mem->menu_mensa.num_secondi;
-                    int esito_alt = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, mem->porzioni_secondi_rimanenti, prossima_scelta, mem->menu_mensa.secondi[prossima_scelta], mem);
+                    int esito_alt = prendi_piatto(sem_id, msg_id, SEM_STAZ_SECONDI, &piatti_presi, prossima_scelta, mem);
 
                     if (esito_alt == CHIUSURA_MENSA)
                     {
