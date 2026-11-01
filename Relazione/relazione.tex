@@ -71,13 +71,13 @@
 \vspace{0.5cm}
 \begin{abstract}
 \noindent
-Questo progetto si basa completamente sul file \texttt{resp\_mensa.c}: legge le configurazioni, crea i processi e gestisce tutto quanto.
+Questo progetto è completamente basato sul file \texttt{resp\_mensa.c}: legge le configurazioni, crea i processi e si occupa di gestire tutto quanto.
 
 Dal momento che sono creati, gli altri processi sono indipendenti, o meglio, grazie ai semafori che comandano la simulazione e la memoria condivisa, gli viene dato un ambiente nel quale non possono fare cose sbagliate.
 
 Inoltre come richiesto dalla consegna tutte le specifiche vengono caricate da file config.
 
-Abbiamo fatto la versione da 30 punti, quindi c'è il communication disorder, si possono aggiungere nuovi utenti con la simulazione già partita, il file csv viene creato e c'è la divisione tra gli utenti.
+Abbiamo fatto la versione da 30 punti che comprende: il communication disorder, l'aggiunta di nuovi utenti con la simulazione già partita, creazione del file \texttt{csv} e la divisione tra utenti (con e senza ticket).
 
 \end{abstract}
 
@@ -119,8 +119,8 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
 
 \begin{itemize}
     \item \textbf{\texttt{resp\_mensa}:} Gestisce la simulazione, l'IO, i ruoli e il monitoraggio dello stato complessivo, refilla le stazioni, \dots.
-    \item \textbf{\texttt{operatore}:} Lavora nella postazione che gli è stata attribuita ad inizio turno (se non gli è stato assegnato nessun compito sostituisce i suoi colleghi quando vanno in pausa) e ogni tanto va in pausa. Le postazioni sono tutte uguali (e usano la stessa funzione), tranne la cassa che funziona in modo diverso. 
-    \item \textbf{\texttt{utente}:} Entra in mensa e sceglie randomicamente dal menù cosa vuole mangiare, quindi va alle postazioni e se il cibo c'è lo prende, paga insieme ai membri del suo gruppo e poi va a sedersi ad un tavolo.
+    \item \textbf{\texttt{operatore}:} Lavora nella postazione che gli è stata attribuita ad inizio turno (se non gli è stato assegnato nessun compito sostituisce i suoi colleghi quando vanno in pausa) e di tanto in tanto usufruisce di una delle pause. Le postazioni sono tutte uguali (e usano la stessa funzione), tranne la cassa che funziona in modo diverso. 
+    \item \textbf{\texttt{utente}:} Entra in mensa e sceglie casualmente dal menù cosa vuole mangiare, quindi va alle postazioni e se c'è prende il cibo che ha scelto, paga insieme ai membri del suo gruppo e poi va a sedersi ad un tavolo.
 \end{itemize}
 
 \subsection{Scelte Progettuali e Strutture Dati}
@@ -128,14 +128,14 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
 Per decidere quanti operatori mandare a ogni bancone, come richiesto dalla consegna, abbiamo evitato di inserire numeri fissi nel codice. Visto che i tempi medi cambiano in base al file di configurazione, abbiamo scritto una funzione (\texttt{assegna\_ruoli}) che fa i calcoli in automatico:
 \begin{enumerate}
     \item \textbf{Copertura Base:} Per prima cosa, mettiamo un operatore a ogni stazione per essere sicuri che la mensa possa funzionare e non rimanga sguarnita.
-    \item \textbf{Distribuzione Proporzionale:} Gli operatori rimanenti vengono assegnati calcolando la percentuale del tempo medio di ogni stazione (\texttt{avg\_srvc\_*}). Chi ci mette di più a servire, riceve più personale.
+    \item \textbf{Distribuzione Proporzionale:} Gli operatori rimanenti vengono assegnati calcolando la percentuale del tempo medio di ogni stazione (\texttt{avg\_srvc\_*}). In sostanza più una stazione è "lunga" da servire più personale le verrà assegnato.
     \item \textbf{Limite Fisico:} L'algoritmo fa sempre un check per non superare il numero massimo di postazioni fisiche disponibili per quel bancone (\texttt{NOF\_WK\_SEATS\_*}).
-    \item \textbf{Smaltimento dei Resti:} Quando facciamo le divisioni in C per calcolare le proporzioni, i decimali vengono troncati e avanza sempre qualche operatore. Questi "resti" li assegniamo con un ciclo \texttt{while} alla stazione più lenta che ha ancora spazio fisico.
+    \item \textbf{Smaltimento dei Resti:} Quando facciamo le divisioni in C per calcolare le proporzioni, i decimali vengono troncati e avanza sempre qualche operatore. Questi "resti" vengono assegnati con un ciclo \texttt{while} alla stazione più lenta che ha ancora spazio fisico.
 \end{enumerate}
 Così facendo, l'assegnazione degli operatori si calibra in automatico sui tempi di servizio.
 
 \subsubsection*{Code di Messaggi al posto delle Pipe}
-Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece delle Pipe. Con così tanti processi in gioco, usare le Pipe per capire chi stava parlando con chi sarebbe stato un casino. Le code ci hanno semplificato la vita grazie al parametro \texttt{mtype}, usando un solo \texttt{msg\_id} per tutto il sistema:
+Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece delle Pipe. Con così tanti processi in gioco, usando le Pipe, capire chi stava parlando con chi sarebbe stato un problema. Le code ci hanno semplificato il lavoro grazie al parametro \texttt{mtype}, usando un solo \texttt{msg\_id} per tutto il sistema:
 \begin{itemize}
     \item \textbf{Richiesta:} L'utente fa l'ordine inviando un messaggio con \texttt{mtype} uguale alla stazione (ad esempio \texttt{MSGQUEUE\_PRIMI\_TYPE}).
     \item \textbf{Risposta:} L'operatore estrae l'ordine, aspetta il tempo necessario per cucinare o fare lo scontrino, e invia la risposta mettendo come \texttt{mtype} il \texttt{PID} dell'utente che l'ha chiamato. In questo modo siamo sicuri al 100\% che ogni utente ritiri solo il proprio piatto e non quello di un altro.
@@ -143,14 +143,14 @@ Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece 
 
 \subsubsection*{Come funzionano le Pause}
 Per le pause degli operatori volevamo evitare di bloccare la coda, quindi abbiamo usato un approccio basato sui `tempi morti'. 
-L'operatore cerca di prendere un'ordinazione dalla coda messaggi usando il flag non bloccante \texttt{IPC\_NOWAIT}. Se la \texttt{msgrcv} va in errore (cioè non c'è nessuno in fila in quel preciso momento), l'operatore capisce che ha un attimo di respiro e prova ad andare in pausa chiamando \texttt{gestisci\_pausa()}. A quel punto, controlla in memoria condivisa se c'è almeno un altro operatore per sostituirlo: se sì, scala il semaforo e si prende la pausa, altrimenti resta al suo posto e ritenta dopo.
+L'operatore cerca di prendere un'ordinazione dalla coda messaggi usando il flag non bloccante \texttt{IPC\_NOWAIT}. Se la \texttt{msgrcv} va in errore (cioè non c'è nessuno in fila in quel preciso momento), l'operatore capisce che è il momento opportuno e prova ad andare in pausa chiamando \texttt{gestisci\_pausa()}. A quel punto, controlla in memoria condivisa se c'è almeno un altro operatore per sostituirlo: in caso affermativo, scala il semaforo e si prende la pausa, altrimenti resta al suo posto e ritenta dopo.
 
 \subsubsection*{Gestione Ticket e Lettura del Menu}
 Per gestire il ticket richiesto dalla consegna, abbiamo usato la funzione \texttt{rand()} ed è stata impostata in modo che ogni utente abbia l'80\% di possibilità di avere il ticket. 
 
 Prima di andare in cassa, se un utente ha il ticket, deve per forza fare una \texttt{sem\_wait} su un semaforo dedicato (\texttt{SEM\_LETTORE\_TICKET}) e `perdere' 15 secondi virtuali per simulare la scansione del badge. Quando poi arriva in cassa, l'operatore legge il suo stato dal messaggio e gli applica uno sconto del 20\% sul totale.
 
-Il file \texttt{menu.txt} è stato scritto con un formato banalissimo indicando la categoria con una singola lettera (\texttt{P:}, \texttt{S:}, \texttt{D:}). Il \texttt{responsabile\_mensa} legge il file riga per riga all'avvio e riempie un array nella Memoria Condivisa, in modo che poi ogni utente possa guardare il menù e scegliere i piatti a caso.
+Il file \texttt{menu.txt} è stato scritto con un formato semplice: indicando la categoria con una singola lettera (\texttt{P:}, \texttt{S:}, \texttt{D:}). Il \texttt{responsabile\_mensa} legge il file riga per riga all'avvio e riempie un array nella Memoria Condivisa, in modo che poi ogni utente possa guardare il menù e scegliere i piatti a caso.
 
 % ==========================================
 \section{Implementazione}
@@ -192,9 +192,9 @@ void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice
     }
 }
 \end{lstlisting}
-Questa è la funzione che viene eseguita ogni volta che bisogna creare un processo (sia in \texttt{resp\_mensa} che in \texttt{nuovi\_utenti}). Si occupa di gestire la system call \texttt{fork} e di predisporre gli argomenti per una chiamata a \texttt{execv}\footnote{Abbiamo usato questa funzione, wrapper di execve e importata dalla libreria \texttt{unistd.h}, in quanto permette fa ereditare implicitamente al processo corrente l'ambiente attuale e trovo che ci abbia risparmiato un po' di tempo.}. 
+Questa è la funzione che viene eseguita ogni volta che bisogna creare un processo (sia in \texttt{resp\_mensa} che in \texttt{nuovi\_utenti}). Si occupa di gestire la system call \texttt{fork} e di predisporre gli argomenti per una chiamata a \texttt{execv}\footnote{Abbiamo usato questa funzione, wrapper di execve e importata dalla libreria \texttt{unistd.h}, in quanto permette fa ereditare implicitamente al processo corrente l'ambiente attuale e riteniamo che ci abbia permesso di risparmiare del tempo.}. 
 
-Siccome gli \texttt{arg\_v} devono per forza essere stringhe abbiamo predisposto dei buffer e con la funzione \texttt{snprintf()} abbiamo fatto la conversione da intero per tutti gli id delle risorse che volevamo passare: quindi memoria condivisa, semafori, coda di messaggi e anche l'indice stesso del processo\footnote{Questa variabile è utilissima e Utente e Operatore la usano in maniera completamente diversa: all'utente serve per decidere il gruppo con cui mangiare, gli serve per pagare o anche per dire che se ne va dalla mensa; all'operatore invece serve a capire quale ruolo gli è stato assegnato per la giornata}. 
+Siccome gli \texttt{arg\_v} devono per forza essere stringhe abbiamo predisposto dei buffer e con la funzione \texttt{snprintf()} abbiamo fatto la conversione da intero per tutti gli id delle risorse che volevamo passare: quindi memoria condivisa, semafori, coda di messaggi e anche l'indice stesso del processo\footnote{Questa variabile è utilissima e Utente e Operatore la usano in maniera completamente diversa: all'utente serve per decidere il gruppo con cui mangiare, serve per pagare o anche per dire che se ne va dalla mensa; all'operatore invece serve a capire quale ruolo gli è stato assegnato per la giornata}. 
 
 Inoltre visto che una se \texttt{exec} viene eseguita con successo rimpiazza l'immagine del processo chiamante per implementare la gestione dell'errore è bastato mettere una semplice chiamata alla funzione di errore, dato che normalmente quel pezzo di codice non verrebbe mai eseguito. In questo modo si evita la necessità di controlli espliciti con un \texttt{if}.
 
@@ -420,5 +420,5 @@ La criticità maggiore è emersa nella gestione della chiusura della mensa e nel
 
 Per risolvere questa problematica si è optato per un'architettura basata su \textit{polling controllato} non bloccante. Questa scelta si è rivelata un compromesso efficace: combinando il flag \texttt{IPC\_NOWAIT} con sospensioni controllate e bilanciate tramite \texttt{usleep()}, è stato possibile mantenere un'alta reattività agli eventi globali comunque mantenendo basso il carico sulla CPU. 
 
-Anche la gestione dei resti e delle allocazioni dinamiche ha richiesto particolare attenzione ma ce l'abbiamo fatta compilando con \texttt{AddressSanitizer}, che ha garantito l'assenza di \textit{memory leak}.
+Anche la gestione dei resti e delle allocazioni dinamiche ha richiesto particolare attenzione ma abbiamo risolto compilando con \texttt{AddressSanitizer}, che ha garantito l'assenza di \textit{memory leak}.
 \end{document}
