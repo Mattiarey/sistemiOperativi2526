@@ -123,15 +123,6 @@ Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e 
     \item \textbf{\texttt{utente}:} Entra in mensa e sceglie randomicamente dal menù cosa vuole mangiare, quindi va alle postazioni e se il cibo c'è lo prende, paga insieme ai membri del suo gruppo e poi va a sedersi ad un tavolo.
 \end{itemize}
 
-
-% Esempio di inserimento immagine (deve esserci un file immagine nella stessa cartella)
-%\begin{figure}[htbp]
-%    \centering
-%    \includegraphics[width=0.7\textwidth]{schema.png}
-%    \caption{Schema architetturale del sistema.}
-%    \label{fig:schema}
-%\end{figure}
-
 \subsection{Scelte Progettuali e Strutture Dati}
 \subsubsection*{Algoritmo di Assegnazione degli Operatori}
 Per decidere quanti operatori mandare a ogni bancone, come richiesto dalla consegna, abbiamo evitato di inserire numeri fissi nel codice. Visto che i tempi medi cambiano in base al file di configurazione, abbiamo scritto una funzione (\texttt{assegna\_ruoli}) che fa i calcoli in automatico:
@@ -422,6 +413,12 @@ Quindi per certificare la corretta terminazione dell'intero albero dei processi 
 % ==========================================
 \section{Conclusioni e Sviluppi Futuri}
 % ==========================================
-Fai un bilancio del lavoro svolto, evidenziando le difficoltà incontrate (es. gestione dei segnali, race condition difficili da riprodurre) e le possibili migliorie future.
+Il progetto ci ha permesso di imparare a modellare con successo un sistema fortemente concorrente, evidenziando le complessità intrinseche della gestione delle risorse condivise in un ambiente multiprocesso. La scelta di utilizzare le primitive IPC System V ha garantito la solidità della comunicazione, ma ha imposto sfide architetturali non banali, specialmente nella fase di terminazione controllata della simulazione.
 
+\subsection*{Difficoltà Riscontrate e Scelte Progettuali}
+La criticità maggiore è emersa nella gestione della chiusura della mensa e nella sincronizzazione degli eventi asincroni (come il \textit{communication disorder}). Inizialmente, l'utilizzo di primitive bloccanti per i semafori e le code di messaggi esponeva il sistema al rischio di \textit{deadlock}: se il processo \texttt{resp\_mensa} decretava la fine della giornata, i processi \texttt{Utente} fermi in attesa su una coda non ricevevano il segnale. 
+
+Per risolvere questa problematica si è optato per un'architettura basata su \textit{polling controllato} non bloccante. Questa scelta si è rivelata un compromesso efficace: combinando il flag \texttt{IPC\_NOWAIT} con sospensioni controllate e bilanciate tramite \texttt{usleep()}, è stato possibile mantenere un'alta reattività agli eventi globali comunque mantenendo basso il carico sulla CPU. 
+
+Anche la gestione dei resti e delle allocazioni dinamiche ha richiesto particolare attenzione ma ce l'abbiamo fatta compilando con \texttt{AddressSanitizer}, che ha garantito l'assenza di \textit{memory leak}.
 \end{document}
