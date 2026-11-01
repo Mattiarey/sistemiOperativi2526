@@ -50,9 +50,11 @@ void gestisci_pausa(int sem_id, MemoriaCondivisa *mem, int mio_ruolo, int *count
         usleep(1000); 
     }
 }
-void gestisci_stazione(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo, long mtype_coda, int avg_srvc_time)
+void gestisci_stazione(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo)
 {
     int counter_pause_fatte = 0;
+    long mtype_coda = (mio_ruolo == RUOLO_PRIMI) ? MSGQUEUE_PRIMI_TYPE : (mio_ruolo == RUOLO_SECONDI) ? MSGQUEUE_SECONDI_TYPE : MSGQUEUE_CAFFE_TYPE;
+    int avg_srvc_time = (mio_ruolo == RUOLO_PRIMI) ? mem->avg_srvc_primi : (mio_ruolo == RUOLO_SECONDI) ? mem->avg_srvc_secondi : mem->avg_srvc_coffee;
     
     while (mem->mensa_aperta)
     {

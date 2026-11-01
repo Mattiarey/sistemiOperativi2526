@@ -12,7 +12,7 @@
 #include "supportUtente.h"
 
 void gestisci_pausa(int sem_id, MemoriaCondivisa *mem, int mio_ruolo, int *counter_pause);
-void gestisci_stazione(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo, long mtype_coda, int avg_srvc_time);
+void gestisci_stazione(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo);
 void gestisci_cassa(int msg_id, int sem_id, MemoriaCondivisa *mem, int mio_ruolo);
 
 #endif

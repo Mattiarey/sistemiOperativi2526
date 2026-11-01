@@ -4,12 +4,14 @@
 #define PAGAMENTO 30
 
 
-int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *porzioni_rimanenti, int indice_piatto, const char *nome_piatto, MemoriaCondivisa* mem)
+int prendi_piatto(int sem_id, int msg_id, int sem_num, int* piatti_presi, int indice_piatto, MemoriaCondivisa *mem)
 {
-    (void)nome_piatto;
-    if (attendi_in_coda_non_bloccante(sem_id, sem_num, mem) == 0) {
+    if (attendi_in_coda_non_bloccante(sem_id, sem_num, mem) == 0) 
+    {
         return CHIUSURA_MENSA;
     }
+
+    int *porzioni_rimanenti = (sem_num == SEM_STAZ_PRIMI) ? mem->porzioni_primi_rimanenti : mem->porzioni_secondi_rimanenti;
 
     sem_wait(sem_id, SEM_MUTEX_SHM);
 
@@ -24,12 +26,7 @@ int prendi_piatto(int sem_id, int msg_id, int sem_num, int *piatti_presi, int *p
 
         MsgStazioni richiesta;
         richiesta.pid_utente = getpid();
-
-        if (sem_num == SEM_STAZ_PRIMI) {
-            richiesta.mtype = MSGQUEUE_PRIMI_TYPE;
-        } else if (sem_num == SEM_STAZ_SECONDI) {
-            richiesta.mtype = MSGQUEUE_SECONDI_TYPE;
-        }
+        richiesta.mtype = (sem_num == SEM_STAZ_PRIMI) ? MSGQUEUE_PRIMI_TYPE : MSGQUEUE_SECONDI_TYPE;
 
         msgqueue_send(msg_id, &richiesta, MSGSTAZIONI_DATA_SIZE);
 
