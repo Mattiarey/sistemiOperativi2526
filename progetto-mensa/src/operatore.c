@@ -36,12 +36,14 @@ int main(int argc, char *argv[])
 
         int mio_ruolo = mem->ruolo_operatore[indice];
         int ruolo_effettivo = mio_ruolo;
+        int contato_attivo = 0;
 
         if (mio_ruolo != RUOLO_NON_ASSEGNATO)
         {
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.num_operatori_attivi++;
             sem_signal(sem_id, SEM_MUTEX_SHM);
+            contato_attivo = 1;
         }
 
         while (mem->mensa_aperta)
@@ -56,6 +58,13 @@ int main(int argc, char *argv[])
                     {
                         mem->operatore_in_pausa_ruolo[i]--;
                         ruolo_effettivo = i;
+
+                        if(!contato_attivo)
+                        {
+                            mem->statistiche_day.num_operatori_attivi++;
+                            contato_attivo = 1;
+                        }
+
                         break;
                     }
                 }
