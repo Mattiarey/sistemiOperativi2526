@@ -1,8 +1,6 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// Questa struct è al 100% da rifare, troppa roba dio madonna, ma per ora va bene così
-// probabilmente è da spezzettare
 typedef struct {
     // Tempi e durata
     int sim_duration;        

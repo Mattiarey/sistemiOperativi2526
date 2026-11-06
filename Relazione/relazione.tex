@@ -94,7 +94,7 @@ Il progetto consiste nello sviluppo di un sistema software concorrente in ambien
 L'obiettivo principale del sistema è la gestione corretta e robusta della concorrenza e delle risorse condivise. Per fare ciò siamo incappati in queste `sfide ingegneristiche':
 
 \begin{itemize}
-    \item \textbf{Gestione della Concorrenza e Sincronizzazione:} Coordinare l'accesso concorrente alle risorse condivise (come le casse e le statistiche) tra $n$ processi indipendenti, prevenendo situazioni di \emph{race condition}, \emph{deadlock} e attesa attiva tramite l'uso mirato di semafori POSIX.
+    \item \textbf{Gestione della Concorrenza e Sincronizzazione:} Coordinare l'accesso concorrente alle risorse condivise (come le casse e le statistiche) tra $n$ processi indipendenti, prevenendo situazioni di \emph{race condition}, \emph{deadlock} e attesa attiva tramite l'uso mirato di semafori System V.
     \item \textbf{Architettura a Processi Multipli:} Implementare una struttura basata su un processo coordinatore centrale (\texttt{resp\_mensa}) che gestisce il ciclo di vita dei processi figli tramite la combinazione delle chiamate di sistema \texttt{fork()} ed \texttt{execve()}, assicurando una terminazione pulita e la prevenzione di processi zombie o orfani.
     \item \textbf{Dinamicità del Sistema:} Supportare l'evoluzione della simulazione a runtime, permettendo l'inserimento dinamico di nuovi utenti in corso d'opera senza compromettere la stabilità delle strutture dati condivise in memoria.
     \item \textbf{Persistenza e Analisi dei Dati:} Aggregare lo stato della simulazione su base giornaliera e produrre report statistici strutturati su file in formato \texttt{.csv} al termine dell'esecuzione.

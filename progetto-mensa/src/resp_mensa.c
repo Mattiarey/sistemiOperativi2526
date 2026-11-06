@@ -306,8 +306,8 @@ int main(int argc, char *argv[])
     
     // stampe statistiche finali
     printf("[RESPONSABILE] Inizio stampa statistiche finali\n");
-    stampaStats(statistiche_sim, configurino.sim_duration, STATS_TOT);
-    scriviStatsCSV(PATH_STATS, statistiche_sim, configurino.sim_duration, STATS_TOT);
+    stampaStats(statistiche_sim, mem->giorno_in_corso, STATS_TOT);
+    scriviStatsCSV(PATH_STATS, statistiche_sim, mem->giorno_in_corso, STATS_TOT);
 
 
     // Pulizia risorse IPC
