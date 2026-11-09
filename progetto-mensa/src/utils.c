@@ -57,11 +57,11 @@ void leggi_config(const char *nome, Configurazione *config)
         {"SIM_DURATION", &config->sim_duration, TYPE_INT},
         {"N_NANO_SECS", &config->n_nano_secs, TYPE_INT},
         
-        // --- Attori ---
+        // --- Processi ---
         {"NOF_WORKERS", &config->nof_workers, TYPE_INT},
         {"NOF_USERS", &config->nof_users, TYPE_INT},
-        {"N_NEW_USERS", &config->n_new_users, TYPE_INT}, // [cite: 152]
-        {"MAX_USERS_PER_GROUP", &config->max_users_per_group, TYPE_INT}, // [cite: 180]
+        {"N_NEW_USERS", &config->n_new_users, TYPE_INT}, 
+        {"MAX_USERS_PER_GROUP", &config->max_users_per_group, TYPE_INT}, 
         
         // --- Tempi Medi di Servizio ---
         {"AVG_SRVC_PRIMI", &config->avg_srvc_primi, TYPE_INT},
@@ -81,7 +81,7 @@ void leggi_config(const char *nome, Configurazione *config)
         {"MAX_PORZIONI_SECONDI", &config->max_porzioni_secondi, TYPE_INT},
         {"AVG_REFILL_PRIMI", &config->avg_refill_primi, TYPE_INT},
         {"AVG_REFILL_SECONDI", &config->avg_refill_secondi, TYPE_INT},
-        {"AVG_REFILL_TIME", &config->avg_refill_time, TYPE_INT}, // [cite: 182]
+        {"AVG_REFILL_TIME", &config->avg_refill_time, TYPE_INT}, 
         
         // --- Costi ---
         {"PRICE_PRIMI", &config->price_primi, TYPE_FLOAT},
@@ -90,7 +90,7 @@ void leggi_config(const char *nome, Configurazione *config)
         
         // --- Comportamento e Terminazione ---
         {"NOF_PAUSE", &config->nof_pause, TYPE_INT},
-        {"STOP_DURATION", &config->stop_duration, TYPE_INT}, // [cite: 151]
+        {"STOP_DURATION", &config->stop_duration, TYPE_INT},
         {"OVERLOAD_THRESHOLD", &config->overload_threshold, TYPE_INT}
     };
 
