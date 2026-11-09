@@ -22,7 +22,6 @@ int main(int argc, char *argv[])
         //printf("File config pinzato\n");
         nomeConfig = argv[1];
     } else if (argc > 2) {
-        // probabilmente passando il file config in questo modo ci saranno problemi con il path
         // funziona solamente se usi il path completo, non quello relativo
         fprintf(stderr, "Uso: %s [file_configurazione.conf]\n", argv[0]);
         return EXIT_FAILURE;
