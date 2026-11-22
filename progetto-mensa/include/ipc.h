@@ -87,6 +87,8 @@ typedef struct
 
     Menu menu_mensa;
 
+    int n_new_users;
+
     int ruolo_operatore[];
 } MemoriaCondivisa;
 

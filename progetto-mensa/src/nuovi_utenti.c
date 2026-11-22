@@ -2,7 +2,6 @@
 #include "../include/ipc.h"
 #include <sys/shm.h>
 
-#define PATH_CONFIG_FILE "../config/config_timeout.conf"
 #define PATH_UTENTE "../bin/utente"
 
 int main(int argc, char *argv[])
@@ -17,8 +16,6 @@ int main(int argc, char *argv[])
     int sem_id = atoi(argv[2]);
     int msg_id = atoi(argv[3]);
 
-    Configurazione config;
-    leggi_config(PATH_CONFIG_FILE, &config);
 
     MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(shm_id, NULL, 0);
     if (mem == (void *)-1)
@@ -26,14 +23,16 @@ int main(int argc, char *argv[])
         ErrExit("Errore shmat nei nuovi_utenti");
     }
 
-    printf("\n[NUOVI UTENTI] Inserimento di %d nuovi utenti in corso...\n", config.n_new_users);
+    int nuovi_utenti = mem->n_new_users;
+
+    printf("\n[NUOVI UTENTI] Inserimento di %d nuovi utenti in corso...\n", nuovi_utenti);
 
     sem_wait(sem_id, SEM_MUTEX_SHM);
     int start_idx = mem->utenti_totali;
-    mem->utenti_totali += config.n_new_users;
+    mem->utenti_totali += nuovi_utenti;
     sem_signal(sem_id, SEM_MUTEX_SHM);
 
-    for (int i = 0; i < config.n_new_users; i++)
+    for (int i = 0; i < nuovi_utenti; i++)
     {
         mem->componenti_gruppo[start_idx + i] = 1;
         mem->arrivati_in_cassa[start_idx + i] = 0;
@@ -45,7 +44,7 @@ int main(int argc, char *argv[])
     }
 
     printf("[NUOVI UTENTI] %d utenti aggiunti! Ora gli utenti totali sono %d.\n\n",
-           config.n_new_users, start_idx + config.n_new_users);
+           nuovi_utenti, start_idx + nuovi_utenti);
 
     shmdt(mem);
     return EXIT_SUCCESS;

@@ -79,6 +79,8 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     mem->giorno_in_corso = 1;
     mem->sim_attiva = 1;
 
+    mem->n_new_users = config->n_new_users;
+
     printf("[IPC] Shared memory inizializzata con successo (ID: %d)\n", shared_memory_id);
 
     return mem;
