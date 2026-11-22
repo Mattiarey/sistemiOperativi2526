@@ -27,8 +27,24 @@ int main(int argc, char *argv[])
 
     printf("\n[NUOVI UTENTI] Inserimento di %d nuovi utenti in corso...\n", nuovi_utenti);
 
+    if(nuovi_utenti < 1)
+    {
+        fprintf(stderr, "[NUOVI UTENTI] I nuovi utenti da inserire devono essere > 0, aggiornare il file di configurazione o sostituirlo\n");
+        shmdt(mem);
+        return EXIT_FAILURE;
+    }
+
     sem_wait(sem_id, SEM_MUTEX_SHM);
     int start_idx = mem->utenti_totali;
+
+    if(start_idx < 0 || start_idx > MAX_GRUPPI || nuovi_utenti > MAX_GRUPPI - start_idx)
+    {
+        fprintf(stderr, "[NUOVI UTENTI] Limite MAX_GRUPPI superato: richiesti %d utenti, posti disponibili: %d\n", nuovi_utenti, MAX_GRUPPI - start_idx);
+        sem_signal(sem_id, SEM_MUTEX_SHM);
+        shmdt(mem);
+        return EXIT_FAILURE;
+    }
+
     mem->utenti_totali += nuovi_utenti;
     sem_signal(sem_id, SEM_MUTEX_SHM);
 
