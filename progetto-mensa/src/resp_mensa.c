@@ -296,10 +296,34 @@ int main(int argc, char *argv[])
     sem_signal(sem_id, SEM_MUTEX_SHM);
 
     // attendere la terminazione naturale di tutti i figli
+    int errori_figli = 0;
     for (int i = 0; i < processi_totali; i++) {
-        wait(NULL);
+        int stato;
+        pid_t pid;
+
+        do {
+            pid = wait(&stato);
+        } while (pid == -1 && errno == EINTR);
+
+        if (pid == -1) {
+            fprintf(stderr, "[RESPONSABILE] ERRORE wait: %s\n", strerror(errno));
+            errori_figli++;
+        } else if (WIFSIGNALED(stato)) {
+            fprintf(stderr, "[RESPONSABILE] ERRORE: processo figlio terminato dal segnale %d\n",
+                    WTERMSIG(stato));
+            errori_figli++;
+        } else if (WIFEXITED(stato) && WEXITSTATUS(stato) != EXIT_SUCCESS) {
+            fprintf(stderr, "[RESPONSABILE] ERRORE: processo figlio terminato con codice %d\n",
+                    WEXITSTATUS(stato));
+            errori_figli++;
+        }
     }
-    printf("[RESPONSABILE] Tutti i processi figli sono terminati correttamente.\n");
+    if (errori_figli == 0) {
+        printf("[RESPONSABILE] Tutti i processi figli sono terminati correttamente.\n");
+    } else {
+        fprintf(stderr, "[RESPONSABILE] %d processo/i figlio/i terminato/i con problemi.\n",
+                errori_figli);
+    }
 
     
     // stampe statistiche finali
@@ -315,5 +339,5 @@ int main(int argc, char *argv[])
     semafori_del(sem_id);
 
     
-    return EXIT_SUCCESS;
+    return errori_figli == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
