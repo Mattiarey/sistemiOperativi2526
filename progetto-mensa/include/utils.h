@@ -7,9 +7,12 @@
 #include <unistd.h>
 #include <stdbool.h>
 #include <sys/types.h>
+#include <limits.h>
 
 #include "config.h"
 #include "ipc.h"
+
+#define PATH_IPC_FILE "/tmp/mensa_ipc.info"
 
 typedef enum
 {
@@ -32,6 +35,12 @@ typedef enum{
     RUOLO_CASSA
 } RuoloOperatore;
 
+typedef struct {
+    int shm_id;
+    int sem_id;
+    int msg_id;
+} InfoIPC;
+
 
 /**
     @brief è impostato per leggere i config del responsabile mensa, magari per altri file servirà ritoccare tuttecose
@@ -52,5 +61,11 @@ void leggi_menu(const char *filename, Menu *menu);
 void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice);
 
 int assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem);
+
+// queste funzioni servono per comunicare le cose agli altri processi startati da terminale
+
+void salva_info_ipc(const char *filepath, int shm_id, int sem_id, int msg_id);
+int leggi_info_ipc(const char *filepath, InfoIPC *info);
+void rimuovi_info_ipc(const char *filepath);
 
 #endif

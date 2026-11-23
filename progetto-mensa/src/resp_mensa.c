@@ -50,6 +50,8 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    salva_info_ipc(PATH_IPC_FILE, shm_id, sem_id, msg_id);
+
     stats statistiche_sim;
     memset(&statistiche_sim, 0, sizeof(stats));
     initCSV(PATH_STATS);
@@ -293,11 +295,12 @@ int main(int argc, char *argv[])
 
     sem_wait(sem_id, SEM_MUTEX_SHM);
     processi_totali = configurino.nof_workers + mem->utenti_totali;
+    int figli_propri = configurino.nof_users + configurino.nof_workers;
     sem_signal(sem_id, SEM_MUTEX_SHM);
 
     // attendere la terminazione naturale di tutti i figli
     int errori_figli = 0;
-    for (int i = 0; i < processi_totali; i++) {
+    for (int i = 0; i < figli_propri; i++) {
         int stato;
         pid_t pid;
 
@@ -334,6 +337,7 @@ int main(int argc, char *argv[])
 
     // Pulizia risorse IPC
     printf("[RESPONSABILE] Inizio pulizia risorse IPC\n");
+    rimuovi_info_ipc(PATH_IPC_FILE);
     msgqueue_del(msg_id);
     shared_memory_del(mem, shm_id);
     semafori_del(sem_id);

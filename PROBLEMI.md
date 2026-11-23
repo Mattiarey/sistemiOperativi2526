@@ -12,6 +12,7 @@ Un file mancante, incompleto o errato può quindi lasciare valori casuali nella 
 - Funzione: `leggi_config`
 - Correzione: inizializzare la configurazione a zero, verificare ogni parametro obbligatorio, controllare intervalli e valori positivi, rifiutare valori non numerici.
 
+Questo errore alla fine non credo valga la pena correggerlo: si introducono mille righe di codice per risolvere un qualcosa non così importante
 ### 2. Cleanup IPC in caso di errore
 
 Il responsabile crea memoria condivisa, semafori e message queue prima di caricare il menu. Se il menu non viene trovato o si verifica un errore successivo, il processo termina senza rimuovere sempre le risorse IPC.

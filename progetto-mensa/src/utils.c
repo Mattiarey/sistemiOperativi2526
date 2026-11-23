@@ -257,3 +257,62 @@ void leggi_menu(const char *filename, Menu *menu){
     }
     fclose(file);
 }
+
+
+void salva_info_ipc(const char *filepath, int shm_id, int sem_id, int msg_id)
+{
+    char temp_path[PATH_MAX];
+    int n = snprintf(temp_path, sizeof(temp_path), "%s.tmp", filepath);
+    if (n < 0 || (size_t)n >= sizeof(temp_path)) {
+        ErrExit("Errore nella costruzione del percorso temporaneo IPC");
+    }
+
+    FILE *file = fopen(temp_path, "w");
+    if (file == NULL) {
+        ErrExit("Impossibile creare il file temporaneo degli ID IPC");
+    }
+
+    if (fprintf(file, "%d\n%d\n%d\n", shm_id, sem_id, msg_id) < 0) {
+        fclose(file);
+        unlink(temp_path);
+        ErrExit("Errore durante la scrittura degli ID IPC sul file temporaneo");
+    }
+
+    if (fclose(file) != 0) {
+        unlink(temp_path);
+        ErrExit("Errore durante la chiusura del file temporaneo IPC");
+    }
+
+    // Pubblicazione atomica sul file system
+    if (rename(temp_path, filepath) == -1) {
+        unlink(temp_path);
+        ErrExit("Errore nella rinomina atomica del file IPC");
+    }
+}
+
+int leggi_info_ipc(const char *filepath, InfoIPC *info)
+{
+    if (info == NULL) {
+        return -1;
+    }
+
+    FILE *file = fopen(filepath, "r");
+    if (file == NULL) {
+        return -1;
+    }
+
+    if (fscanf(file, "%d\n%d\n%d\n", &info->shm_id, &info->sem_id, &info->msg_id) != 3) {
+        fclose(file);
+        return -1;
+    }
+
+    fclose(file);
+    return 0;
+}
+
+void rimuovi_info_ipc(const char *filepath)
+{
+    if (unlink(filepath) == -1 && errno != ENOENT) {
+        perror("Warning: errore durante la rimozione del file di stato IPC");
+    }
+}

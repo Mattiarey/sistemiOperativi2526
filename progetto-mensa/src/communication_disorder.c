@@ -1,51 +1,67 @@
 #include "../include/utils.h"
 #include "../include/ipc.h"
 #include <time.h>
+#include <errno.h>
 #include <sys/shm.h>
 
-int main(int argc, char *argv[])
+int main(void)
 {
-    // Bisogna passargli ID da terminale
-    if (argc != 3)
+    InfoIPC info;
+    if (leggi_info_ipc(PATH_IPC_FILE, &info) == -1)
     {
-        fprintf(stderr, "Uso: %s <shm_id> <sem_id>\n", argv[0]);
+        fprintf(stderr, "[DISORDER] Errore: file IPC non trovato. Assicurarsi che la simulazione sia avviata.\n");
         exit(EXIT_FAILURE);
     }
 
-    int shm_id = atoi(argv[1]);
-    int sem_id = atoi(argv[2]);
-
-    // Attach alla memoria condivisa esistente
-    
-    // Capire bene come funziona shmat
-    // Da quel che ho capito restituisce un puntatore all'area di memoria passata
-    MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(shm_id, NULL, 0);
-    
+    MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(info.shm_id, NULL, 0);
     if (mem == (void *)-1)
     {
-        ErrExit("Errore shmat nel communication disorder");
+        ErrExit("[DISORDER] Errore shmat nel communication disorder");
     }
 
+    sem_wait(info.sem_id, SEM_MUTEX_SHM);
+    if (!mem->sim_attiva || !mem->mensa_aperta)
+    {
+        sem_signal(info.sem_id, SEM_MUTEX_SHM);
+        fprintf(stderr, "[DISORDER] Operazione annullata: simulazione non attiva o mensa chiusa.\n");
+        shmdt(mem);
+        return EXIT_FAILURE;
+    }
+
+    mem->casse_bloccate++;
+    int durata_sec = mem->stop_duration;
+    long long scala_ns = mem->n_nano_secs;
+    sem_signal(info.sem_id, SEM_MUTEX_SHM);
+
     printf("\n[DISORDER] INTERRUZIONE SISTEMA DI PAGAMENTO AVVIATA\n");
+    printf("[DISORDER] Casse bloccate per %d secondi virtuali!\n", durata_sec);
 
-    // Blocco casse
-    sem_wait(sem_id, SEM_MUTEX_SHM);
-    mem->casse_bloccate = 1;
-    sem_signal(sem_id, SEM_MUTEX_SHM);
-
-    printf("[DISORDER] Casse bloccate per %d secondi virtuali!\n", mem->stop_duration);
-
-    // Aspetto il tempo di STOP_DURATION scalato sui nanosecondi
-    long long durata_ns = (long long)mem->stop_duration * mem->n_nano_secs;
-    struct timespec tempo;
+    long long durata_ns = (long long)durata_sec * (scala_ns / 60);
+    struct timespec tempo, rimanente;
     tempo.tv_sec = durata_ns / 1000000000LL;
     tempo.tv_nsec = durata_ns % 1000000000LL;
-    nanosleep(&tempo, NULL);
 
-    // Sblocco casse
-    sem_wait(sem_id, SEM_MUTEX_SHM);
-    mem->casse_bloccate = 0;
-    sem_signal(sem_id, SEM_MUTEX_SHM);
+    while (nanosleep(&tempo, &rimanente) == -1)
+    {
+        if (errno == EINTR)
+        {
+            tempo = rimanente;
+        }
+        else
+        {
+            ErrExit("[DISORDER] Errore durante nanosleep");
+        }
+    }
+
+    if (mem->sim_attiva)
+    {
+        sem_wait(info.sem_id, SEM_MUTEX_SHM);
+        if (mem->casse_bloccate > 0)
+        {
+            mem->casse_bloccate--;
+        }
+        sem_signal(info.sem_id, SEM_MUTEX_SHM);
+    }
 
     printf("[DISORDER] Sistema ripristinato! Le casse riprendono a funzionare.\n\n");
 
