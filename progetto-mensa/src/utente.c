@@ -78,7 +78,7 @@ int main(int argc, char *argv[])
                     int prossima_scelta = (scelta_primo + i) % mem->menu_mensa.num_primi;
 
                     int esito_alt = prendi_piatto(sem_id, msg_id, SEM_STAZ_PRIMI, &piatti_presi, prossima_scelta, mem);
-
+                    
                     if (esito_alt == CHIUSURA_MENSA)
                     {
                         ha_rinunciato = 1;
@@ -114,7 +114,7 @@ int main(int argc, char *argv[])
             else if (esito_secondo == SCORTE_ESAURITE)
             {
                 // printf("[UTENTE %d] Piatto %d terminato, cercando alternativa. \n", getpid(), scelta_secondo);
-
+                
                 for (int i = 1; i < mem->menu_mensa.num_secondi; i++)
                 {
                     int prossima_scelta = (scelta_secondo + i) % mem->menu_mensa.num_secondi;
@@ -138,7 +138,7 @@ int main(int argc, char *argv[])
         /*if (ha_rinunciato || vuole_secondo == CHIUSURA_MENSA || vuole_secondo == SCORTE_ESAURITE)
             vuole_secondo = 0;*/
 
-        if (!ha_rinunciato && vuole_dolce_caffe)
+        if (!ha_rinunciato && vuole_dolce_caffe && (ha_preso_primo || ha_preso_secondo))
         {
             int esito_caffe = prendi_caffe(sem_id, msg_id, &piatti_presi, mem->menu_mensa.dolci[scelta_DC], mem);
 
@@ -156,7 +156,7 @@ int main(int argc, char *argv[])
 
         if (!ha_rinunciato && piatti_presi > 0)
         {
-            MsgCassa richiesta_cassa;
+            MsgCassa richiesta_cassa = {0};
             richiesta_cassa.num_primi = ha_preso_primo;
             richiesta_cassa.num_secondi = ha_preso_secondo;
             richiesta_cassa.num_coffee = ha_preso_caffe;
@@ -172,10 +172,10 @@ int main(int argc, char *argv[])
             {
                 ha_rinunciato = 1;
             }
-            else if (consumazione(sem_id, &piatti_presi, mem) == CHIUSURA_MENSA)
+            /*else if (consumazione(sem_id, &piatti_presi, mem) == CHIUSURA_MENSA)
             {
                 ha_rinunciato = 1;
-            }
+            }*/
         }
 
         float tempo_trascorso = 0.0f;
@@ -190,6 +190,9 @@ int main(int argc, char *argv[])
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.utenti_non_serviti++;
             mem->statistiche_day.utenti_rinunciatari_coda++;
+            mem->statistiche_day.tot_primo += (unsigned int)ha_preso_primo;
+            mem->statistiche_day.tot_secondo_contorno += (unsigned int)ha_preso_secondo;
+            mem->statistiche_day.tot_dolce_caffe += (unsigned int)ha_preso_caffe;
             mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
             sem_signal(sem_id, SEM_MUTEX_SHM);
         }
@@ -203,6 +206,7 @@ int main(int argc, char *argv[])
         }
         else
         {
+            consumazione(sem_id, &piatti_presi, mem);
             // printf("[DEBUG STATS PRIMO UTENTE %d] vuole_primo: %d, ha_preso_primo: %d \n", getpid(), vuole_primo, ha_preso_primo);
             // printf("[DEBUG STATS SECONDO UTENTE %d] vuole_secondo: %d, ha_preso_secondo: %d \n", getpid(), vuole_secondo, ha_preso_secondo);
 

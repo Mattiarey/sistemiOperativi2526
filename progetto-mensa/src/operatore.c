@@ -26,6 +26,8 @@ int main(int argc, char *argv[])
     // printf("[OPERATORE %d] Inizializzazione completata (Indice: %d). Segnalazione al responsabile.\n", getpid(), indice);
     sem_signal(sem_id, SEM_SYNC);
 
+    int contato_attivo_sim = 0;
+
     while (mem->sim_attiva)
     {
         sem_wait(sem_id, SEM_INIZIO_GIORNO);
@@ -42,6 +44,11 @@ int main(int argc, char *argv[])
         {
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.num_operatori_attivi++;
+            if (!contato_attivo_sim)
+            {
+                mem->operatori_attivi_sim++;
+                contato_attivo_sim = 1;
+            }
             sem_signal(sem_id, SEM_MUTEX_SHM);
             contato_attivo = 1;
         }
@@ -63,6 +70,11 @@ int main(int argc, char *argv[])
                         {
                             mem->statistiche_day.num_operatori_attivi++;
                             contato_attivo = 1;
+                        }
+                        if (!contato_attivo_sim)
+                        {
+                            mem->operatori_attivi_sim++;
+                            contato_attivo_sim = 1;
                         }
 
                         break;

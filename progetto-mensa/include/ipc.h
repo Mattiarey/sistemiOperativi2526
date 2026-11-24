@@ -89,6 +89,8 @@ typedef struct
 
     int n_new_users;
 
+    unsigned int operatori_attivi_sim;
+
     int ruolo_operatore[];
 } MemoriaCondivisa;
 

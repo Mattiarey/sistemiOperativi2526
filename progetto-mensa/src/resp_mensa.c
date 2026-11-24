@@ -342,6 +342,7 @@ int main(int argc, char *argv[])
                 errori_figli);
     }
 
+    statistiche_sim.num_operatori_attivi = mem->operatori_attivi_sim;
     
     // stampe statistiche finali
     printf("[RESPONSABILE] Inizio stampa statistiche finali\n");

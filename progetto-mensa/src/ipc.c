@@ -67,6 +67,8 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
         mem->operatore_in_pausa_ruolo[i] = 0;
     }
 
+    mem->operatori_attivi_sim = 0;
+
     mem->casse_bloccate = 0; // All'inizio  nesuna è bloccata
     mem->stop_duration = config->stop_duration;
 
