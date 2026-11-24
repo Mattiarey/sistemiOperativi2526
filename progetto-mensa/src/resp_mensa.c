@@ -12,6 +12,7 @@
 #define PATH_MENU "../config/menu.txt"
 #define PATH_STATS "../bin/statistiche_output.csv"
 
+
 int main(int argc, char *argv[])
 {
     // defualt
@@ -26,19 +27,23 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    
     // leggere i file config
     Configurazione configurino;
     leggi_config(nomeConfig, &configurino);
     printf("[RESPONSABILE] Configurazione caricata. Giorni di simulazione: %d\n", configurino.sim_duration);
 
+    Menu temp_menu;
+    leggi_menu(PATH_MENU, &temp_menu);
+
     // creazione risorse IPC
     printf("[RESPONSABILE] Creazione risorse IPC in corso\n");
     int shm_id = -1;
     MemoriaCondivisa* mem = shared_memory_init(&configurino, &shm_id);
+    mem->menu_mensa = temp_menu;
     int sem_id = semafori_init(&configurino);
     int msg_id = msgqueue_init();
 
-    leggi_menu(PATH_MENU, &mem->menu_mensa);
     printf("[RESPONSABILE] Menu caricato: %d Primi, %d Secondi, %d Dolci/Caffè.\n", mem->menu_mensa.num_primi, mem->menu_mensa.num_secondi, mem->menu_mensa.num_dolci);
     if (mem->menu_mensa.num_primi == 0 ||
         mem->menu_mensa.num_secondi == 0 ||
@@ -63,6 +68,15 @@ int main(int argc, char *argv[])
     for(int i = 0; i < configurino.nof_workers; i++) {
         spawn(PATH_OPERATORE, shm_id, sem_id, msg_id, i);
         // il ruolo verrà deciso basandosi su i
+    }
+
+    if (configurino.nof_users > MAX_GRUPPI || configurino.max_users_per_group <= 0) {
+        fprintf(stderr, "[RESPONSABILE] ERRORE: configurazione utenti/gruppi non valida.\n");
+        rimuovi_info_ipc(PATH_IPC_FILE);
+        msgqueue_del(msg_id);
+        shared_memory_del(mem, shm_id);
+        semafori_del(sem_id);
+        return EXIT_FAILURE;
     }
 
     int utenti_creati = 0;
@@ -219,9 +233,9 @@ int main(int argc, char *argv[])
         }
 
         printf("[RESPONSABILE] Fine del giorno %d. Chiudo la mensa\n", giorno);
-        mem->mensa_aperta = 0;
 
         sem_wait(sem_id, SEM_MUTEX_SHM);
+        mem->mensa_aperta = 0;
         processi_totali = configurino.nof_workers + mem->utenti_totali;
         sem_signal(sem_id, SEM_MUTEX_SHM);
 
@@ -295,8 +309,8 @@ int main(int argc, char *argv[])
 
     sem_wait(sem_id, SEM_MUTEX_SHM);
     processi_totali = configurino.nof_workers + mem->utenti_totali;
-    int figli_propri = configurino.nof_users + configurino.nof_workers;
     sem_signal(sem_id, SEM_MUTEX_SHM);
+    int figli_propri = configurino.nof_users + configurino.nof_workers;
 
     // attendere la terminazione naturale di tutti i figli
     int errori_figli = 0;
