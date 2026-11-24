@@ -120,6 +120,9 @@ int main(int argc, char *argv[])
     //int processi_totali = configurino.nof_workers + configurino.nof_users;
     int processi_totali;
 
+    int giorni_simulati = 0;
+    const char *causa_terminazione = "SIM_DURATION raggiunta";
+
     for (int giorno = 1; giorno <= configurino.sim_duration; giorno++) {
         
         mem->giorno_in_corso = giorno;
@@ -143,6 +146,7 @@ int main(int argc, char *argv[])
         if(assegna_ruoli(&configurino, mem) == -1) {
             fprintf(stderr, "[RESPONSABILE] ERRORE: Impossibile assegnare i ruoli. Configurazione non valida.\n");
             // fine anticipata
+            causa_terminazione = "ERRORE_ASSEGNAZIONE_RUOLI";
             mem->sim_attiva = 0; 
             
             // l'idea è svegliare tutti i processi così che si accorgano che è tutto finito
@@ -243,33 +247,35 @@ int main(int argc, char *argv[])
             sem_wait(sem_id, SEM_GIORNO_CONCLUSO);
         }
 
+        giorni_simulati = giorno;
 
-        printf("[RESPONSABILE] Inizio stampa statistiche del giorno %d\n", giorno);
+        stats stats_giorno = mem->statistiche_day;
+        stats_giorno.avanzati_primo = 0;
+        stats_giorno.avanzati_secondo_contorno = 0;
+        stats_giorno.avanzati_dolce_caffe = 0;
 
-        mem->statistiche_day.avanzati_primo = 0;
-        mem->statistiche_day.avanzati_secondo_contorno = 0;
-
-        for(int j = 0; j < mem->menu_mensa.num_primi; j++) {
-            mem->statistiche_day.avanzati_primo += (unsigned int)mem->porzioni_primi_rimanenti[j];
+        for (int j = 0; j < mem->menu_mensa.num_primi; j++) {
+            stats_giorno.avanzati_primo += (unsigned int)mem->porzioni_primi_rimanenti[j];
         }
-        for(int j = 0; j < mem->menu_mensa.num_secondi; j++) {
-            mem->statistiche_day.avanzati_secondo_contorno += (unsigned int)mem->porzioni_secondi_rimanenti[j];
+        for (int j = 0; j < mem->menu_mensa.num_secondi; j++) {
+            stats_giorno.avanzati_secondo_contorno += (unsigned int)mem->porzioni_secondi_rimanenti[j];
         }
 
+        creaStatsTotali(stats_giorno, &statistiche_sim);
+        statistiche_sim.num_operatori_attivi = mem->operatori_attivi_sim;
 
-        stampaStats(mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
-        scriviStatsCSV(PATH_STATS, mem->statistiche_day, mem->giorno_in_corso, STATS_DAY);
+        printf("[RESPONSABILE] Statistiche fine giorno %d\n", giorno);
+        stampaStats(stats_giorno, giorno, STATS_DAY);
+        stampaStats(statistiche_sim, giorni_simulati, STATS_TOT);
+        scriviStatsCSV(PATH_STATS, stats_giorno, giorno, STATS_DAY);
 
-        if(mem->statistiche_day.utenti_rinunciatari_coda > configurino.overload_threshold)
-        {
+        if (stats_giorno.utenti_rinunciatari_coda > configurino.overload_threshold) {
             printf("[RESPONSABILE] SOGLIA SUPERATA: Fine simulazione per overload di utenti in coda\n");
+            causa_terminazione = "OVERLOAD";
             mem->sim_attiva = 0;
-            creaStatsTotali(mem->statistiche_day, &statistiche_sim);
-            break; 
-            // da qui in poi aspetta all'infinito
+            break;
         }
 
-        creaStatsTotali(mem->statistiche_day, &statistiche_sim);
         resetStats(&mem->statistiche_day);
 
         sem_wait(sem_id, SEM_MUTEX_SHM);
@@ -345,9 +351,10 @@ int main(int argc, char *argv[])
     statistiche_sim.num_operatori_attivi = mem->operatori_attivi_sim;
     
     // stampe statistiche finali
+    printf("\n[RESPONSABILE] Causa di terminazione: %s\n", causa_terminazione);
     printf("[RESPONSABILE] Inizio stampa statistiche finali\n");
-    stampaStats(statistiche_sim, mem->giorno_in_corso, STATS_TOT);
-    scriviStatsCSV(PATH_STATS, statistiche_sim, mem->giorno_in_corso, STATS_TOT);
+    stampaStats(statistiche_sim, giorni_simulati, STATS_TOT);
+    scriviStatsCSV(PATH_STATS, statistiche_sim, giorni_simulati, STATS_TOT);
 
 
     // Pulizia risorse IPC

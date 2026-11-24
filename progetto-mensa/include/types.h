@@ -32,27 +32,6 @@ typedef enum {
     UTENTE_W_TICKET
 } TipoUtente;
 
-// forse da spostare dentro a stats.h
-typedef struct {
-    unsigned int utenti_serviti;
-    unsigned int utenti_non_serviti;
-    int utenti_rinunciatari_coda;
-    
-    unsigned int tot_primo;
-    unsigned int tot_secondo_contorno;
-    unsigned int tot_dolce_caffe;
-    
-    unsigned int avanzati_primo;
-    unsigned int avanzati_secondo_contorno;
-    unsigned int avanzati_dolce_caffe;
-    
-    unsigned int num_operatori_attivi;
-    unsigned int tot_pause;
-    
-    float ricavo;
-    float tempo_attesa_totale;
-}stats;
-
 // mi rendo conto che dichiarare degli array così non sia il massimo, ma credo
 // che impleementare la logica per degli array di lunghezza dinamica sia relativamente peggio
 typedef struct {

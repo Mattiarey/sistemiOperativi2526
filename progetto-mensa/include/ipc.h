@@ -5,6 +5,7 @@
 #include <sys/sem.h>
 #include "types.h"
 #include "config.h"
+#include "statistiche.h"
 #include <unistd.h>
 
 // message queue
@@ -21,8 +22,6 @@
 #define MSG_READY_TYPE 99L
 
 #define MAX_GRUPPI 1500
-
-#define NUM_STAZIONI 4
 
 typedef struct
 {
