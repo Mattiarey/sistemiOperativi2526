@@ -209,6 +209,12 @@ int assegna_ruoli(Configurazione *config, MemoriaCondivisa *mem){
             mem->ruolo_operatore[worker_corrente++] = ruoli_enum[i];
         }
     }
+
+    while(worker_corrente < config->nof_workers) 
+    {
+        mem->ruolo_operatore[worker_corrente++] = RUOLO_NON_ASSEGNATO;
+    }
+
     return 0;
 }
 

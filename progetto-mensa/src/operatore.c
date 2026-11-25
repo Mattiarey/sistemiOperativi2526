@@ -39,8 +39,10 @@ int main(int argc, char *argv[])
         int mio_ruolo = mem->ruolo_operatore[indice];
         int ruolo_effettivo = mio_ruolo;
         int contato_attivo = 0;
+        int is_sostituto = (mio_ruolo == RUOLO_NON_ASSEGNATO);
+        int counter_pause = 0;
 
-        if (mio_ruolo != RUOLO_NON_ASSEGNATO)
+        if (!is_sostituto)
         {
             sem_wait(sem_id, SEM_MUTEX_SHM);
             mem->statistiche_day.num_operatori_attivi++;
@@ -55,15 +57,16 @@ int main(int argc, char *argv[])
 
         while (mem->mensa_aperta)
         {
-            if (mio_ruolo == RUOLO_NON_ASSEGNATO)
+            if (is_sostituto)
             {
                 // controllo se posso sostituire qualcuno che va in pausa
                 sem_wait(sem_id, SEM_MUTEX_SHM);
                 for (int i = 1; i <= NUM_STAZIONI; i++)
                 {
-                    if (mem->operatore_in_pausa_ruolo[i] > 0)
+                    if (mem->operatore_in_pausa_ruolo[i] > mem->rientri_in_attesa[i])
                     {
                         mem->operatore_in_pausa_ruolo[i]--;
+                        mem->operatori_attivi[i]++;
                         ruolo_effettivo = i;
 
                         if(!contato_attivo)
@@ -87,22 +90,22 @@ int main(int argc, char *argv[])
             {
             case RUOLO_PRIMI:
                 // printf("[OPERATORE %d] Assegnato alla stazione PRIMI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, &counter_pause, is_sostituto);
                 break;
 
             case RUOLO_SECONDI:
                 // printf("[OPERATORE %d] Assegnato alla stazione SECONDI. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, &counter_pause, is_sostituto);
                 break;
 
             case RUOLO_COFFEE:
                 // printf("[OPERATORE %d] Assegnato alla stazione CAFFE'. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo);
+                gestisci_stazione(msg_id, sem_id, mem, ruolo_effettivo, &counter_pause, is_sostituto);
                 break;
 
             case RUOLO_CASSA:
                 // printf("[OPERATORE %d] Assegnato alla CASSA. Giorno %d.\n", getpid(), mem->giorno_in_corso);
-                gestisci_cassa(msg_id, sem_id, mem, ruolo_effettivo);
+                gestisci_cassa(msg_id, sem_id, mem, ruolo_effettivo, &counter_pause, is_sostituto);
                 break;
 
             case RUOLO_NON_ASSEGNATO:
@@ -117,7 +120,7 @@ int main(int argc, char *argv[])
 
             // l'idea è che i sostituti sostituiscano soltanto per la durata della pausa,
             // quindi nell'arco di una giornata di lavoro faranno più mansioni
-            if (mio_ruolo == RUOLO_NON_ASSEGNATO && ruolo_effettivo != RUOLO_NON_ASSEGNATO)
+            if (is_sostituto && ruolo_effettivo != RUOLO_NON_ASSEGNATO)
             {
                 // rilasciamo il ruolo temporaneo per essere riassegnati
                 ruolo_effettivo = RUOLO_NON_ASSEGNATO;

@@ -81,6 +81,7 @@ typedef struct
     int stop_duration;
 
     int operatore_in_pausa_ruolo[NUM_STAZIONI + 1];
+    int rientri_in_attesa[NUM_STAZIONI + 1];
 
     int utenti_totali;
 

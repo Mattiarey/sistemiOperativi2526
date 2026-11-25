@@ -139,6 +139,7 @@ int main(int argc, char *argv[])
         for(int i = 1; i <= NUM_STAZIONI; i++) 
         {
             mem->operatore_in_pausa_ruolo[i] = 0;
+            mem->rientri_in_attesa[i] = 0;
         }
         memset(mem->arrivati_in_cassa, 0, sizeof(mem->arrivati_in_cassa));
         sem_signal(sem_id, SEM_MUTEX_SHM);

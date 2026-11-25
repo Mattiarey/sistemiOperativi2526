@@ -63,8 +63,10 @@ MemoriaCondivisa *shared_memory_init(Configurazione *config, int *shm_id_out)
     mem->price_coffee = config->price_coffee;
 
     mem->max_pause = config->nof_pause;
-    for(int i = 0; i <= NUM_STAZIONI; i++) {
+    for(int i = 0; i <= NUM_STAZIONI; i++) 
+    {
         mem->operatore_in_pausa_ruolo[i] = 0;
+        mem->rientri_in_attesa[i] = 0;
     }
 
     mem->operatori_attivi_sim = 0;
