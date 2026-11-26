@@ -256,14 +256,17 @@ int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem
     sops.sem_op = -1;
     sops.sem_flg = IPC_NOWAIT;
 
+    useconds_t attesa_us = 1000; // Parte da 1 ms
+
     while (mem->mensa_aperta == 1) {
         if (semop(sem_id, &sops, 1) != -1) {
-            // all good
-            return 1; 
+            return 1;
         }
         if (errno == EAGAIN) {
-            // risorsa occupata, ma no busy waiting
-            usleep(1000); 
+            usleep(attesa_us);
+            if (attesa_us < 25000) { 
+                attesa_us *= 2;
+            }
         } else {
             ErrExit("Errore durante l'acquisizione non bloccante del semaforo");
         }
