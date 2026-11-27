@@ -12,6 +12,13 @@
 #define PATH_MENU "../config/menu.txt"
 #define PATH_STATS "../bin/statistiche_output.csv"
 
+static volatile sig_atomic_t stop_richiesto = 0;
+
+static void sig_handler(int sig)
+{
+    (void)sig;
+    stop_richiesto = 1;
+}
 
 int main(int argc, char *argv[])
 {
@@ -35,6 +42,18 @@ int main(int argc, char *argv[])
 
     Menu temp_menu;
     leggi_menu(PATH_MENU, &temp_menu);
+
+    // init signal handler per gestire i sigint e i sigterm
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = sig_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+
+    if (sigaction(SIGINT, &sa, NULL) == -1 || sigaction(SIGTERM, &sa, NULL) == -1) {
+        ErrExit("[RESPONSABILE] Errore nell'installazione del signal handler");
+    }
+
 
     // creazione risorse IPC
     printf("[RESPONSABILE] Creazione risorse IPC in corso\n");
@@ -121,9 +140,9 @@ int main(int argc, char *argv[])
     int processi_totali;
 
     int giorni_simulati = 0;
-    const char *causa_terminazione = "SIM_DURATION raggiunta";
+    const char *causa_terminazione = (stop_richiesto)?"SIM_DURATION raggiunta":"Ricevuto segnale di stop";
 
-    for (int giorno = 1; giorno <= configurino.sim_duration; giorno++) {
+    for (int giorno = 1; giorno <= configurino.sim_duration && !stop_richiesto; giorno++) {
         
         mem->giorno_in_corso = giorno;
 
@@ -190,8 +209,14 @@ int main(int argc, char *argv[])
             tempo.tv_sec = nsecs_intervallo / 1000000000LL;  
             tempo.tv_nsec = nsecs_intervallo % 1000000000LL;
 
-            if(nanosleep(&tempo, NULL) != 0){
+            if (nanosleep(&tempo, NULL) != 0) {
+                if (errno == EINTR) {
+                    break;
+                }
                 ErrExit("[RESPONSABILE] Errore nello sleep del refill");
+            }
+            if (stop_richiesto) {
+                break;
             }
             tempo_rimanente_giorno -= tempo_refill_attuale;
 
@@ -229,12 +254,21 @@ int main(int argc, char *argv[])
         }
 
         // può capitare che avanzi del tempo
-        if (tempo_rimanente_giorno > 0) {
+        if (!stop_richiesto && tempo_rimanente_giorno > 0) {
             long long nanosecondi_residui = (long long)tempo_rimanente_giorno * configurino.n_nano_secs;
             struct timespec tempo_residuo;
             tempo_residuo.tv_sec = nanosecondi_residui / 1000000000LL;  
             tempo_residuo.tv_nsec = nanosecondi_residui % 1000000000LL; 
-            nanosleep(&tempo_residuo, NULL);
+            if (nanosleep(&tempo_residuo, NULL) != 0 && errno != EINTR) {
+                ErrExit("[RESPONSABILE] Errore nello sleep residuo");
+            }
+        }
+
+        if (stop_richiesto) {
+            printf("\n[RESPONSABILE] Segnale di interruzione ricevuto. Avvio procedura di arresto...\n");
+            mem->mensa_aperta = 0;
+            mem->sim_attiva = 0;
+            break;
         }
 
         printf("[RESPONSABILE] Fine del giorno %d. Chiudo la mensa\n", giorno);
@@ -318,7 +352,6 @@ int main(int argc, char *argv[])
     sem_signal(sem_id, SEM_MUTEX_SHM);
     int figli_propri = configurino.nof_users + configurino.nof_workers;
 
-    // attendere la terminazione naturale di tutti i figli
     int errori_figli = 0;
     for (int i = 0; i < figli_propri; i++) {
         int stato;
@@ -332,9 +365,11 @@ int main(int argc, char *argv[])
             fprintf(stderr, "[RESPONSABILE] ERRORE wait: %s\n", strerror(errno));
             errori_figli++;
         } else if (WIFSIGNALED(stato)) {
-            fprintf(stderr, "[RESPONSABILE] ERRORE: processo figlio terminato dal segnale %d\n",
-                    WTERMSIG(stato));
-            errori_figli++;
+            if (!(stop_richiesto && WTERMSIG(stato) == SIGINT)) {
+                fprintf(stderr, "[RESPONSABILE] ERRORE: processo figlio terminato dal segnale %d\n",
+                        WTERMSIG(stato));
+                errori_figli++;
+            }
         } else if (WIFEXITED(stato) && WEXITSTATUS(stato) != EXIT_SUCCESS) {
             fprintf(stderr, "[RESPONSABILE] ERRORE: processo figlio terminato con codice %d\n",
                     WEXITSTATUS(stato));
