@@ -147,16 +147,19 @@ int msgqueue_send_nonblocking(int msg_id, const void* msg, size_t data_size)
     if (msgsnd(msg_id, msg, data_size, IPC_NOWAIT) == 0)
         return 1;
 
-    if (errno == EAGAIN)
+    if (errno == EAGAIN || errno == EINTR)
         return 0;
 
     ErrExit("Errore msgsnd non bloccante sulla message queue");
+    return 0;
 }
 
 void msgqueue_recv(int msg_id, const void* msg, size_t data_size, long mtype)
 {
-    if (msgrcv(msg_id, &msg, data_size, mtype, 0) == -1)
+    while (msgrcv(msg_id, &msg, data_size, mtype, 0) == -1)
     {
+        if (errno == EINTR)
+            continue;
         ErrExit("Errore msgrcv sulla message queue");
     }
 }
@@ -279,13 +282,21 @@ int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem
 
 int attendi_messaggio_non_bloccante(int msg_id, void *msg_ptr, size_t msg_size, long mtype, MemoriaCondivisa *mem) {
     int ricevuto = 0;
+    useconds_t attesa_us = 1000;
 
     while (mem->mensa_aperta) {
         if (msgrcv(msg_id, msg_ptr, msg_size, mtype, IPC_NOWAIT) != -1) {
             ricevuto = 1;
             break;
         }
-        usleep(1000); 
+        if (errno == ENOMSG || errno == EINTR) {
+            usleep(attesa_us);
+            if (attesa_us < 25000) {
+                attesa_us *= 2;
+            }
+        } else {
+            ErrExit("Errore msgrcv non bloccante sulla message queue");
+        }
     }
 
     // Controllo in extremis (se la mensa chiude ma il messaggio era appena arrivato)
