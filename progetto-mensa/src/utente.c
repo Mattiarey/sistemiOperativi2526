@@ -184,52 +184,35 @@ int main(int argc, char *argv[])
             tempo_trascorso += attesa_stazione[s];
         }
 
-        if (ha_rinunciato)
-        {
-            sem_wait(sem_id, SEM_MUTEX_SHM);
-            mem->statistiche_day.utenti_non_serviti++;
-            mem->statistiche_day.utenti_rinunciatari_coda++;
-            mem->statistiche_day.tot_primo += (unsigned int)ha_preso_primo;
-            mem->statistiche_day.tot_secondo_contorno += (unsigned int)ha_preso_secondo;
-            mem->statistiche_day.tot_dolce_caffe += (unsigned int)ha_preso_caffe;
-            mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
-            for (int s = 0; s < NUM_STAZIONI; s++)
-            {
-                mem->statistiche_day.tempo_attesa_stazione[s] += attesa_stazione[s];
-                mem->statistiche_day.utenti_stazione[s] += accessi_stazione[s];
-            }
-            sem_signal(sem_id, SEM_MUTEX_SHM);
-        }
-        else if (piatti_presi == 0)
+        if (!ha_rinunciato && piatti_presi == 0)
         {
             fine_scorte(sem_id, indiceSpawn, mem);
-
-            sem_wait(sem_id, SEM_MUTEX_SHM);
-            mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
-            for (int s = 0; s < NUM_STAZIONI; s++)
-            {
-                mem->statistiche_day.tempo_attesa_stazione[s] += attesa_stazione[s];
-                mem->statistiche_day.utenti_stazione[s] += accessi_stazione[s];
-            }
-            sem_signal(sem_id, SEM_MUTEX_SHM);
         }
-        else
+        else if (!ha_rinunciato)
         {
             consumazione(sem_id, &piatti_presi, mem);
-
-            sem_wait(sem_id, SEM_MUTEX_SHM);
-            mem->statistiche_day.utenti_serviti++;
-            mem->statistiche_day.tot_primo += (unsigned int)ha_preso_primo;
-            mem->statistiche_day.tot_secondo_contorno += (unsigned int)ha_preso_secondo;
-            mem->statistiche_day.tot_dolce_caffe += (unsigned int)ha_preso_caffe;
-            mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
-            for (int s = 0; s < NUM_STAZIONI; s++)
-            {
-                mem->statistiche_day.tempo_attesa_stazione[s] += attesa_stazione[s];
-                mem->statistiche_day.utenti_stazione[s] += accessi_stazione[s];
-            }
-            sem_signal(sem_id, SEM_MUTEX_SHM);
         }
+
+        sem_wait(sem_id, SEM_MUTEX_SHM);
+        if (ha_rinunciato)
+        {
+            mem->statistiche_day.utenti_non_serviti++;
+            mem->statistiche_day.utenti_rinunciatari_coda++;
+        }
+        else if (piatti_presi > 0)
+        {
+            mem->statistiche_day.utenti_serviti++;
+        }
+        mem->statistiche_day.tot_primo += (unsigned int)ha_preso_primo;
+        mem->statistiche_day.tot_secondo_contorno += (unsigned int)ha_preso_secondo;
+        mem->statistiche_day.tot_dolce_caffe += (unsigned int)ha_preso_caffe;
+        mem->statistiche_day.tempo_attesa_totale += tempo_trascorso;
+        for (int s = 0; s < NUM_STAZIONI; s++)
+        {
+            mem->statistiche_day.tempo_attesa_stazione[s] += attesa_stazione[s];
+            mem->statistiche_day.utenti_stazione[s] += accessi_stazione[s];
+        }
+        sem_signal(sem_id, SEM_MUTEX_SHM);
 
         sem_signal(sem_id, SEM_GIORNO_CONCLUSO);
         sem_wait(sem_id, SEM_FINE_GIORNO);
