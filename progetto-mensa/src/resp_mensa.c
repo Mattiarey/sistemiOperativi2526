@@ -140,7 +140,7 @@ int main(int argc, char *argv[])
     int processi_totali;
 
     int giorni_simulati = 0;
-    const char *causa_terminazione = (stop_richiesto)?"SIM_DURATION raggiunta":"Ricevuto segnale di stop";
+    const char *causa_terminazione = "SIM_DURATION raggiunta";
 
     for (int giorno = 1; giorno <= configurino.sim_duration && !stop_richiesto; giorno++) {
         
@@ -268,6 +268,7 @@ int main(int argc, char *argv[])
             printf("\n[RESPONSABILE] Segnale di interruzione ricevuto. Avvio procedura di arresto...\n");
             mem->mensa_aperta = 0;
             mem->sim_attiva = 0;
+            causa_terminazione = "Ricevuto segnale di stop";
             break;
         }
 
