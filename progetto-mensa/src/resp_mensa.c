@@ -1,8 +1,11 @@
 // File per il responsabile mensa
 // si chiama così però alla fine è il main
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include <sys/wait.h>
 #include <time.h>
-
+#include <signal.h>
 #include "../include/utils.h"
 #include "../include/statistiche.h"
 
