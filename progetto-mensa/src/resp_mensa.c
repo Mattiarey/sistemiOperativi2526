@@ -37,6 +37,7 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    srand((unsigned int)time(NULL));
     // leggere i file config
     Configurazione configurino;
     leggi_config(nomeConfig, &configurino);
@@ -186,11 +187,12 @@ int main(int argc, char *argv[])
 
         sem_wait(sem_id, SEM_MUTEX_SHM);
         processi_totali = configurino.nof_workers + mem->utenti_totali;
+        mem->mensa_aperta = 1;
         sem_signal(sem_id, SEM_MUTEX_SHM);
 
         printf("[RESPONSABILE] Apertura mensa giorno %d. Sveglio %d processi\n", giorno, processi_totali);
 
-        mem->mensa_aperta = 1;
+        
 
         for (int i = 0; i < processi_totali; i++)
         {
@@ -325,7 +327,7 @@ int main(int argc, char *argv[])
 
         printf("[RESPONSABILE] Statistiche fine giorno %d\n", giorno);
         stampaStats(stats_giorno, giorno, STATS_DAY);
-        stampaStats(statistiche_sim, giorni_simulati, STATS_TOT);
+        //stampaStats(statistiche_sim, giorni_simulati, STATS_TOT);
         scriviStatsCSV(PATH_STATS, stats_giorno, giorno, STATS_DAY);
 
         if (stats_giorno.utenti_rinunciatari_coda > configurino.overload_threshold)
@@ -373,9 +375,12 @@ int main(int argc, char *argv[])
 
     printf("[RESPONSABILE] Attesa terminazione processi figli...\n");
 
-    sem_wait(sem_id, SEM_MUTEX_SHM);
-    processi_totali = configurino.nof_workers + mem->utenti_totali;
-    sem_signal(sem_id, SEM_MUTEX_SHM);
+    statistiche_sim.num_operatori_attivi = mem->operatori_attivi_sim;
+    
+    if (causa_terminazione == NULL)
+    {
+        causa_terminazione = (!stop_richiesto) ? "SIM_DURATION raggiunta" : "Ricevuto segnale di stop";
+    }
 
     int errori_figli = 0;
     int stato;
