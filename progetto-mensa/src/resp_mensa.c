@@ -145,7 +145,7 @@ int main(int argc, char *argv[])
     int processi_totali;
 
     int giorni_simulati = 0;
-    const char *causa_terminazione;
+    const char *causa_terminazione = NULL;
 
     for (int giorno = 1; giorno <= configurino.sim_duration && !stop_richiesto; giorno++)
     {
@@ -376,7 +376,7 @@ int main(int argc, char *argv[])
     printf("[RESPONSABILE] Attesa terminazione processi figli...\n");
 
     statistiche_sim.num_operatori_attivi = mem->operatori_attivi_sim;
-    
+
     if (causa_terminazione == NULL)
     {
         causa_terminazione = (!stop_richiesto) ? "SIM_DURATION raggiunta" : "Ricevuto segnale di stop";
@@ -424,8 +424,6 @@ int main(int argc, char *argv[])
                 errori_figli);
     }
 
-    statistiche_sim.num_operatori_attivi = mem->operatori_attivi_sim;
-    causa_terminazione = (!stop_richiesto) ? "SIM_DURATION raggiunta" : "Ricevuto segnale di stop";
 
     // stampe statistiche finali
     printf("\n[RESPONSABILE] Causa di terminazione: %s\n", causa_terminazione);
