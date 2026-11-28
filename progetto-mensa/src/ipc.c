@@ -307,14 +307,13 @@ void pulisci_ipc_fine_giorno(int sem_id, int msg_id)
             ErrExit("Errore svuotamento message queue");
             
         }
-        
-        union semun arg;
-        arg.val = 0;
-        for (int i = SEM_GRUPPI_START; i < SEM_GRUPPI_START + MAX_GRUPPI; i++)
-        {
-            if(semctl(sem_id, i, SETVAL, arg) == -1)
-                ErrExit("Errore reset semafori gruppi");
-        }
     }
     
+    union semun arg;
+    arg.val = 0;
+    for (int i = SEM_GRUPPI_START; i < SEM_GRUPPI_START + MAX_GRUPPI; i++)
+    {
+        if(semctl(sem_id, i, SETVAL, arg) == -1)
+            ErrExit("Errore reset semafori gruppi");
+    }
 }
