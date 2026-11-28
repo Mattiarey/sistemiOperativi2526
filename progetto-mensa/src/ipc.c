@@ -292,3 +292,29 @@ int attendi_messaggio_non_bloccante(int msg_id, void *msg_ptr, size_t msg_size, 
 
     return ricevuto;
 }
+
+void pulisci_ipc_fine_giorno(int sem_id, int msg_id)
+{
+    MsgCassa scarto;
+    while (1)
+    {
+        if (msgrcv(msg_id, &scarto, MSGCASSA_DATA_SIZE, 0, IPC_NOWAIT | MSG_NOERROR) == -1)
+        {
+            if (errno == EINTR)
+                continue;
+            if(errno == ENOMSG)
+                break;
+            ErrExit("Errore svuotamento message queue");
+            
+        }
+        
+        union semun arg;
+        arg.val = 0;
+        for (int i = SEM_GRUPPI_START; i < SEM_GRUPPI_START + MAX_GRUPPI; i++)
+        {
+            if(semctl(sem_id, i, SETVAL, arg) == -1)
+                ErrExit("Errore reset semafori gruppi");
+        }
+    }
+    
+}

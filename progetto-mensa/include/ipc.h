@@ -176,4 +176,6 @@ int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem
  */
 int attendi_messaggio_non_bloccante(int msg_id, void *msg_ptr, size_t msg_size, long mtype, MemoriaCondivisa *mem);
 
+void pulisci_ipc_fine_giorno(int sem_id, int msg_id);
+
 #endif

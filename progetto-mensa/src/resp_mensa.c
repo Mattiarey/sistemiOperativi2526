@@ -282,6 +282,8 @@ int main(int argc, char *argv[])
             sem_wait(sem_id, SEM_GIORNO_CONCLUSO);
         }
 
+        pulisci_ipc_fine_giorno(sem_id, msg_id);
+
         giorni_simulati = giorno;
 
         stats stats_giorno = mem->statistiche_day;
