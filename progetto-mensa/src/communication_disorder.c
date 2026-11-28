@@ -38,8 +38,8 @@ int main(void)
 
     long long durata_ns = (long long)durata_sec * (scala_ns / 60);
     struct timespec tempo, rimanente;
-    tempo.tv_sec = durata_ns / 1000000000LL;
-    tempo.tv_nsec = durata_ns % 1000000000LL;
+    tempo.tv_sec = (time_t)(durata_ns / 1000000000LL);
+    tempo.tv_nsec = (long)(durata_ns % 1000000000LL);
 
     while (nanosleep(&tempo, &rimanente) == -1)
     {
@@ -49,6 +49,7 @@ int main(void)
         }
         else
         {
+            shmdt(mem);
             ErrExit("[DISORDER] Errore durante nanosleep");
         }
     }
@@ -56,14 +57,17 @@ int main(void)
     if (mem->sim_attiva)
     {
         sem_wait(info.sem_id, SEM_MUTEX_SHM);
-        if (mem->casse_bloccate > 0)
+        if (mem->sim_attiva && mem->casse_bloccate > 0)
         {
             mem->casse_bloccate--;
         }
         sem_signal(info.sem_id, SEM_MUTEX_SHM);
+        printf("[DISORDER] Sistema ripristinato! Le casse riprendono a funzionare.\n\n");
     }
-
-    printf("[DISORDER] Sistema ripristinato! Le casse riprendono a funzionare.\n\n");
+    else
+    {
+        printf("[DISORDER] Simulazione terminata durante l'interruzione. Uscita.\n\n");
+    }
 
     shmdt(mem);
     return EXIT_SUCCESS;
