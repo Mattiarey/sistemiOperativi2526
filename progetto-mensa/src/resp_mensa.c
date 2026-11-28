@@ -327,7 +327,7 @@ int main(int argc, char *argv[])
 
         printf("[RESPONSABILE] Statistiche fine giorno %d\n", giorno);
         stampaStats(stats_giorno, giorno, STATS_DAY);
-        //stampaStats(statistiche_sim, giorni_simulati, STATS_TOT);
+        stampaStats(statistiche_sim, giorni_simulati, STATS_TOT);
         scriviStatsCSV(PATH_STATS, stats_giorno, giorno, STATS_DAY);
 
         if (stats_giorno.utenti_rinunciatari_coda > configurino.overload_threshold)
