@@ -4,8 +4,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[italian]{babel}
-\usepackage{geometry}
-\geometry{a4paper, margin=2.5cm}
+\usepackage{geometry}\geometry{a4paper, margin=2.1cm}
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -66,25 +65,16 @@
 \date{2025/2026}
 
 \begin{document}
-
 \maketitle
 \thispagestyle{empty}
 
-\vspace{0.5cm}
 \begin{abstract}
 \noindent
-Questo progetto è completamente basato sul file \texttt{resp\_mensa.c}: legge le configurazioni, crea i processi e si occupa di gestire tutto quanto.
-
-Dal momento che sono creati, gli altri processi sono indipendenti, o meglio, grazie ai semafori che comandano la simulazione e la memoria condivisa, gli viene dato un ambiente nel quale non possono fare cose sbagliate.
-
-Inoltre come richiesto dalla consegna tutte le specifiche vengono caricate da file config.
-
-Abbiamo fatto la versione da 30 punti che comprende: il communication disorder, l'aggiunta di nuovi utenti con la simulazione già partita, creazione del file \texttt{csv} e la divisione tra utenti (con e senza ticket).
-
+Il progetto implementa una simulazione concorrente della mensa universitaria \vir{Oasi del Golfo} in ambiente UNIX/Linux mediante primitive IPC System V. Il processo coordinatore \texttt{resp\_mensa} gestisce il ciclo di vita della simulazione, l'allocazione delle risorse kernel e la raccolta delle statistiche, mentre i processi \texttt{operatore} e \texttt{utente} operano in modo autonomo e sincronizzato. Sono state implementate tutte le estensioni previste: guasti alle casse (\texttt{communication\_disorder}), aggiunta dinamica di utenti a runtime (\texttt{nuovi\_utenti}), gestione dei ticket e esportazione dei report su file \texttt{.csv}.
 \end{abstract}
 
-\newpage
 \tableofcontents
+\vspace{0.5cm}
 \newpage
 
 % ==========================================
@@ -117,7 +107,7 @@ Il sistema viene avviato tramite l'eseguibile principale \texttt{resp\_mensa}. A
 
 Tramite chiamate successive di \texttt{fork()} ed \texttt{execve()}, il responsabile genera i processi figli che impersonano gli \texttt{operatori} e gli \texttt{utenti}. Da questo momento in poi, come in un vero contesto lavorativo, il coordinatore predispone l'ambiente e la sincronizzazione, e apre la porta della mensa virtuale lasciando che i processi figli operino in modo autonomo secondo le regole della simulazione. 
 
-Al termine delle giornate previste (oppure al raggiungimento del \vir{\textit{overload threshold}}), il processo principale si occupa di raccogliere le statistiche, stamparne uno schema sullo standard output, esportare le statistiche finali su file \texttt{.csv}\footnote{è particolarmente facile per l'operatore scrivere le statistiche in quanto non fa altro che andare a manipolare i dati presenti sulla memoria condivisa, che sono stati messi lì dai vari processi \texttt{operatore}.}, inviare i segnali di terminazione e deallocare correttamente tutte le risorse IPC.
+Al termine delle giornate previste (oppure al raggiungimento del \vir{\textit{overload threshold}}), il processo principale si occupa di raccogliere le statistiche, stamparne uno schema sullo standard output, esportare le statistiche finali su file \texttt{.csv}\footnote{esportare le statistiche finali su file \texttt{.csv}\footnote{I processi \texttt{utente} e \texttt{operatore} aggiornano in mutua esclusione i contatori giornalieri in memoria condivisa, mentre il solo \texttt{resp\_mensa} provvede al consolidamento e alla scrittura su file \texttt{.csv}.},}, inviare i segnali di terminazione e deallocare correttamente tutte le risorse IPC.
 
 \subsection{Architettura e Separazione dei Compiti}
 Per mantenere il codice pulito e ordinato, per poterci lavorare in parallelo, e soprattutto per avere un programma veloce e modulare, il codice è stato suddiviso in tre eseguibili principali a cui ne sono stati aggiunti altri due per le task aggiuntive del compito completo.
@@ -145,268 +135,181 @@ Per far comunicare utenti e operatori abbiamo scelto le Code di Messaggi invece 
     \item \textbf{Richiesta:} L'utente fa l'ordine inviando un messaggio con \texttt{mtype} uguale alla stazione (ad esempio \texttt{MSGQUEUE\_PRIMI\_TYPE}).
     \item \textbf{Risposta:} L'operatore estrae l'ordine, aspetta il tempo necessario per cucinare o fare lo scontrino, e invia la risposta mettendo come \texttt{mtype} il \texttt{PID} dell'utente che l'ha chiamato. In questo modo siamo sicuri al 100\% che ogni utente ritiri solo il proprio piatto e non quello di un altro.
 \end{itemize}
+\subsubsection*{Come funzionano le Pause e le Sostituzioni}
+A differenza di un approccio basato sull'attesa passiva a coda vuota, nel sistema definitivo ogni operatore valuta la possibilità di richiedere una pausa \textbf{al termine di ciascun servizio} con probabilità configurata (\texttt{PROB\_PAUSA\_PERCENT = 15\%}), purché non abbia raggiunto il tetto giornaliero (\texttt{max\_pause}) e nella stazione resti almeno un collega attivo (\texttt{operatori\_attivi[ruolo] > 1}).
 
-\subsubsection*{Come funzionano le Pause}
-Per le pause degli operatori volevamo evitare di bloccare la coda, quindi abbiamo usato un approccio basato sui `tempi morti'. 
-L'operatore cerca di prendere un'ordinazione dalla coda messaggi usando il flag non bloccante \texttt{IPC\_NOWAIT}. Se la \texttt{msgrcv} va in errore (cioè non c'è nessuno in fila in quel preciso momento), l'operatore capisce che è il momento opportuno e prova ad andare in pausa chiamando \texttt{gestisci\_pausa()}. A quel punto, controlla in memoria condivisa se c'è almeno un altro operatore per sostituirlo: in caso affermativo, scala il semaforo e si prende la pausa, altrimenti resta al suo posto e ritenta dopo.
+Per evitare che la postazione resti scoperta, i lavoratori in eccedenza ricevono inizialmente il ruolo \texttt{RUOLO\_NON\_ASSEGNATO} (riserve) e monitorano i contatori condivisi \texttt{operatore\_in\_pausa\_ruolo[]} e \texttt{rientri\_in\_attesa[]}:
+\begin{itemize}
+    \item Quando un titolare va in pausa, una riserva subentra nella postazione fino al termine della pausa.
+    \item La durata della pausa (\texttt{attendi\_pausa}) è divisa in pezzi da $10\text{ ms}$ tramite \texttt{nanosleep()}, consentendo al lavoratore di interrompere il riposo e raggiungere la barriera serale qualora la mensa chiuda prima dello scadere del tempo.
+    \item Al rientro del titolare, il flag \texttt{rientri\_in\_attesa} segnala alla riserva di cedere immediatamente il posto al termine del servizio corrente, preservando l'invariante di capacità della stazione.
+\end{itemize}
 
-\subsubsection*{Gestione Ticket e Lettura del Menu}
-Per gestire il ticket richiesto dalla consegna, abbiamo usato la funzione \texttt{rand()} ed è stata impostata in modo che ogni utente abbia l'80\% di possibilità di avere il ticket. 
+\subsubsection*{Gestione Ticket, Menu e Rilevamento Dinamico delle IPC}
+Ogni utente riceve casualmente il diritto al ticket con probabilità dell'80\%. Prima di accedere alla cassa, i possessori di ticket acquisiscono il semaforo \texttt{SEM\_LETTORE\_TICKET} simulando la scansione del badge (15 secondi virtuali) per ottenere lo sconto del 20\%.
 
-Prima di andare in cassa, se un utente ha il ticket, deve per forza fare una \texttt{sem\_wait} su un semaforo dedicato (\texttt{SEM\_LETTORE\_TICKET}) e `perdere' 15 secondi virtuali per simulare la scansione del badge. Quando poi arriva in cassa, l'operatore legge il suo stato dal messaggio e gli applica uno sconto del 20\% sul totale.
-
-Il file \texttt{menu.txt} è stato scritto con un formato semplice: indicando la categoria con una singola lettera (\texttt{P:}, \texttt{S:}, \texttt{D:}). Il \texttt{responsabile\_mensa} legge il file riga per riga all'avvio e riempie un array nella Memoria Condivisa, in modo che poi ogni utente possa guardare il menù e scegliere i piatti a caso.
+Il file \texttt{menu.txt} (formattato con prefissi \texttt{P:}, \texttt{S:} e \texttt{D:}) viene validato da \texttt{resp\_mensa} \emph{prima} di allocare le risorse IPC, evitando leak nel kernel in caso di file assente o incompleto. Inoltre, per consentire l'avvio indipendente dei moduli esterni (\texttt{nuovi\_utenti} e \texttt{communication\_disorder}) senza passare identificativi da riga di comando, il coordinatore pubblica gli ID delle IPC su \texttt{/tmp/mensa\_ipc.info} tramite scrittura su file temporaneo e rinomina atomica (\texttt{rename()}).
 
 % ==========================================
 \section{Implementazione}
 % ==========================================
-\subsection{Responsabile mensa}
-\begin{lstlisting}[language=C, caption={Come il responsabile genera i processi figli}]
-void spawn(const char *exec_path, int shm_id, int sem_id, int msg_id, int indice)
-{
-    pid_t pid = fork();
-    
-    // ... check se il PID e' -1
+\subsection{Sincronizzazione Non Bloccante e Exponential Backoff}
+Un problema architetturale centrale riguarda la gestione delle code di attesa alle stazioni e sulla coda di messaggi. L'impiego di chiamate di sistema bloccanti pure (\texttt{semop} e \texttt{msgrcv} con flag a \texttt{0}) esporrebbe il sistema a \emph{deadlock} alla chiusura serale: quando \texttt{resp\_mensa} imposta \texttt{mensa\_aperta = 0} e gli operatori terminano il turno, i processi \texttt{utente} sospesi passivamente nella \emph{coda wait} non riceverebbero alcun risveglio e non raggiungerebbero mai la barriera \texttt{SEM\_GIORNO\_CONCLUSO}.
 
-    if (pid == 0)
-    {
-        char shm_buf[32];
-        char sem_buf[32];
-        char msg_buf[32];
-        char idx_buf[32];
+D'altro canto, l'adozione di un \emph{polling} non bloccante (\texttt{IPC\_NOWAIT}) con intervallo fisso breve (es. \texttt{usleep(1000)}) si è rivelata critica nei test dove la simulazione doveva terminare per overload (1000 utenti e 4 operatori): circa 996 processi generavano fino a $10^6$ risvegli al secondo, saturando i core della CPU in \emph{kernel space} a causa del continuo \emph{context switching}.
 
-        if (snprintf(shm_buf, sizeof(shm_buf), "%d", shm_id) < 0 ||
-            snprintf(sem_buf, sizeof(sem_buf), "%d", sem_id) < 0 ||
-            snprintf(msg_buf, sizeof(msg_buf), "%d", msg_id) < 0 ||
-            snprintf(idx_buf, sizeof(idx_buf), "%d", indice) < 0)
-        {
-            ErrExit("Errore nella conversione degli ID IPC per execv (funzione spawn)");
+Per risolvere questo \emph{trade-off} è stato implementato in \texttt{ipc.c} un meccanismo di \textbf{Exponential Backoff} ispirato al controllo della congestione del protocollo TCP: l'attesa parte da $1\text{ ms}$ (garantendo latenza minima a sistema scarico) e raddoppia a ogni tentativo fallito fino a un tetto massimo di $25\text{ ms}$, abbattendo l'overhead di scheduling di tantissimo in casi limite come questo.
+
+\begin{lstlisting}[language=C, caption={Attesa semaforica con exponential backoff in \texttt{ipc.c}}]
+int attendi_in_coda_non_bloccante(int sem_id, int sem_num, MemoriaCondivisa *mem) {
+    struct sembuf sops = { (unsigned short)sem_num, -1, IPC_NOWAIT };
+    useconds_t attesa_us = 1000; // Intervallo iniziale: 1 ms
+
+    while (mem->mensa_aperta == 1) {
+        if (semop(sem_id, &sops, 1) != -1) {
+            return 1;
         }
-
-        char *const argv_exec[] = {
-            (char *)exec_path,
-            shm_buf,
-            sem_buf,
-            msg_buf,
-            idx_buf,
-            NULL
-        };
-
-        execv(exec_path, argv_exec);
-        ErrExit("Errore execv del worker (funzione spawn)");
+        if (errno == EAGAIN) {
+            usleep(attesa_us);
+            if (attesa_us < 25000) { // Tetto massimo: 25 ms (40 Hz)
+                attesa_us *= 2;
+            }
+        } else {
+            ErrExit("Errore acquisizione non bloccante semaforo");
+        }
     }
+    return 0;
 }
 \end{lstlisting}
-Questa è la funzione che viene eseguita ogni volta che bisogna creare un processo (sia in \texttt{resp\_mensa} che in \texttt{nuovi\_utenti}). Si occupa di gestire la system call \texttt{fork} e di predisporre gli argomenti per una chiamata a \texttt{execv}\footnote{Abbiamo usato questa funzione, wrapper di execve e importata dalla libreria \texttt{unistd.h}, in quanto permette fa ereditare implicitamente al processo corrente l'ambiente attuale e riteniamo che ci abbia permesso di risparmiare del tempo.}. 
+\subsection{Responsabile mensa}
+Il coordinatore avvia i processi iniziali tramite la funzione \texttt{spawn()}, che combina \texttt{fork()} ed \texttt{execv()} passando gli identificativi IPC (\texttt{shm\_id}, \texttt{sem\_id}, \texttt{msg\_id}) e l'indice di ruolo o gruppo come argomenti testuali.
 
-Siccome gli \texttt{arg\_v} devono per forza essere stringhe abbiamo predisposto dei buffer e con la funzione \texttt{snprintf()} abbiamo fatto la conversione da intero per tutti gli id delle risorse che volevamo passare: quindi memoria condivisa, semafori, coda di messaggi e anche l'indice stesso del processo\footnote{Questa variabile è utilissima e Utente e Operatore la usano in maniera completamente diversa: all'utente serve per decidere il gruppo con cui mangiare, serve per pagare o anche per dire che se ne va dalla mensa; all'operatore invece serve a capire quale ruolo gli è stato assegnato per la giornata}. 
+Per garantire l'integrità delle risorse kernel anche in caso di interruzione asincrona (\texttt{SIGINT}/\texttt{SIGTERM}), \texttt{resp\_mensa} registra tramite \texttt{sigaction} un gestore \emph{async-signal-safe} che imposta il flag \texttt{volatile sig\_atomic\_t stop\_richiesto}. Al termine di ogni giornata, inoltre, la funzione \texttt{pulisci\_ipc\_fine\_giorno()} drena eventuali messaggi residui dalla coda (\texttt{IPC\_NOWAIT | MSG\_NOERROR}) e azzera i semafori di gruppo per isolare le giornate. Infine, il ciclo di attesa finale raccoglie tutti i figli diretti iterando \texttt{wait()} fino a \texttt{errno == ECHILD}, evitando blocchi sugli utenti iniettati dinamicamente da \texttt{nuovi\_utenti} (che vengono adottati dal processo \texttt{init}/\texttt{systemd}).
 
-Inoltre visto che una se \texttt{exec} viene eseguita con successo rimpiazza l'immagine del processo chiamante per implementare la gestione dell'errore è bastato mettere una semplice chiamata alla funzione di errore, dato che normalmente quel pezzo di codice non verrebbe mai eseguito. In questo modo si evita la necessità di controlli espliciti con un \texttt{if}.
+\begin{lstlisting}[language=C, caption={Gestione dei segnali e raccolta deterministica dei processi figli in \texttt{resp\_mensa.c}}]
+static volatile sig_atomic_t stop_richiesto = 0;
+
+static void sig_handler(int sig) {
+    (void)sig;
+    stop_richiesto = 1;
+}
+
+// Nel ciclo di terminazione del main:
+while (true) {
+    ret_val = wait(&stato);
+    if (ret_val == -1) {
+        if (errno == ECHILD) break;
+        if (errno == EINTR) continue;
+        perror("[RESPONSABILE] ERRORE wait");
+        errori_figli++;
+        break;
+    }
+    // Verifica WIFSIGNALED e WEXITSTATUS...
+}
+\end{lstlisting}
 
 \subsection{Operatore}
-\begin{lstlisting}[language=C, caption={Operatore va in pausa}]
-void gestisci_pausa(int sem_id, MemoriaCondivisa *mem, int mio_ruolo, 
-    int *counter_pause)
-{
+I processi \texttt{operatore} eseguono un ciclo giornaliero sincronizzato dalle barriere \texttt{SEM\_INIZIO\_GIORNO} e \texttt{SEM\_GIORNO\_CONCLUSO}. A seconda del ruolo assegnato (\texttt{RUOLO\_PRIMI}, \texttt{SECONDI}, \texttt{COFFEE} o \texttt{CASSA}), invocano \texttt{gestisci\_stazione()} oppure \texttt{gestisci\_cassa()}. Le riserve (\texttt{RUOLO\_NON\_ASSEGNATO}) controllano periodicamente se un collega titolare è entrato in pausa e subentrano temporaneamente nella postazione liberata.
+
+\begin{lstlisting}[language=C, caption={Gestione della pausa e coordinamento con le riserve in \texttt{supportOperatore.c}}]
+int gestisci_pausa(int sem_id, MemoriaCondivisa *mem, int mio_ruolo,
+                   int *counter_pause, int is_sostituto) {
+    if (*counter_pause >= mem->max_pause || (rand() % 100) >= PROB_PAUSA_PERCENT)
+        return 0;
+
     int in_pausa = 0;
     sem_wait(sem_id, SEM_MUTEX_SHM);
-    if (*counter_pause < mem->max_pause && 
-        mem->operatori_attivi[mio_ruolo] > 1)
-    {
-        // ok pausa
+    if (*counter_pause < mem->max_pause && mem->operatori_attivi[mio_ruolo] > 1) {
         mem->operatori_attivi[mio_ruolo]--;
         mem->statistiche_day.tot_pause++;
         (*counter_pause)++;
         in_pausa = 1;
-
-        if (mio_ruolo > RUOLO_NON_ASSEGNATO && 
-            mio_ruolo <= NUM_STAZIONI) 
-
-            mem->operatore_in_pausa_ruolo[mio_ruolo]++;
+        mem->operatore_in_pausa_ruolo[mio_ruolo]++;
     }
-    sem_signal(sem_id, SEM_MUTEX_SHM); 
+    sem_signal(sem_id, SEM_MUTEX_SHM);
 
-    if (in_pausa)
-    {
-        usleep(DURATA_PAUSA);
-        
-        sem_wait(sem_id, SEM_MUTEX_SHM);
+    if (!in_pausa) return 0;
+
+    attendi_pausa(mem); // Sospensione frazionata a quanti di 10 ms
+    if (is_sostituto) return 1; // La riserva torna disponibile
+
+    // Il titolare riprende il posto o prenota il rientro
+    sem_wait(sem_id, SEM_MUTEX_SHM);
+    if (mem->operatore_in_pausa_ruolo[mio_ruolo] > 0) {
+        mem->operatore_in_pausa_ruolo[mio_ruolo]--;
         mem->operatori_attivi[mio_ruolo]++;
-
-        if (mio_ruolo > RUOLO_NON_ASSEGNATO && 
-            mio_ruolo <= NUM_STAZIONI && 
-            mem->operatore_in_pausa_ruolo[mio_ruolo] > 0) 
-
-            mem->operatore_in_pausa_ruolo[mio_ruolo]--;
-
-        sem_signal(sem_id, SEM_MUTEX_SHM);
+    } else {
+        mem->rientri_in_attesa[mio_ruolo]++;
+        // Attesa del rilascio da parte del sostituto...
     }
-    else
-    {
-        usleep(1000); 
-    }
+    sem_signal(sem_id, SEM_MUTEX_SHM);
+    return 0;
 }
 \end{lstlisting}
 
-Questa è la funzione che regola l'allontanamento temporaneo di un operatore dal bancone perché giustamente vuole andare in pausa. Idealmente vogliamo garantire sia la consistenza dei dati condivisi, sia la continuità del servizio all'interno della mensa, evitando che una stazione rimanga del tutto priva di personale.
-
-Prima di autorizzare la pausa, il codice verifica due condizioni: che l'operatore non abbia superato il numero massimo di pause consentite e che nella stazione ci sia almeno un operatore attivo (\texttt{operatori\_attivi > 1}).
-
-Per simulare il trascorrere del tempo del tempo della pausa è stata impiegata la funzione \texttt{usleep()}, utilizzata con due scopi distinti:
-\begin{itemize}
-\item In caso di pausa concessa: il processo esegue \texttt{usleep(DURATA\_PAUSA)} all'esterno della sezione critica. Rilasciare il mutex prima della sospensione è fondamentale per evitare di bloccare l'accesso alla memoria condivisa agli altri processi durante tutto il tempo di riposo.
-\item In caso di pausa negata: nel ramo \texttt{else} viene eseguita una breve attesa di un millisecondo (\texttt{usleep(1000)}). Abbiamo inserito questo ritardo per evitare che un ciclo di chiamate a vuoto generi una \textit{busy waiting} saturando inutilmente le risorse della CPU.
-\end{itemize}
-
-
-Per la gestione della sincronizzazione per la \texttt{MemoriaCondivisa} abbiamo utilizzato \texttt{sem\_wait} e \texttt{sem\_signal}\footnote{La risorsa \texttt{SEM\_MUTEX\_SHM} viene impiegata come un classico mutex binario per garantire la mutua esclusione durante la lettura e la modifica delle variabili in memoria condivisa.}. All'interno della sezione critica, il codice distingue le operazioni di modifica dello stato globale dell'operatore (in pausa o no) da quelle di tracciamento specifico\footnote{In riferimento agli \texttt{if} a riga 14 e 29} (quale ruolo ricopre). Tramite un controllo sui limiti di \texttt{mio\_ruolo}, la funzione garantisce che l'incremento del contatore \texttt{operatore\_in\_pausa\_ruolo} avvenga solo in presenza di un ruolo valido. Questo evita accessi fuori limite agli array della memoria condivisa in caso di operatori non assegnati, preservando l'integrità del segmento di memoria senza interrompere il flusso d'esecuzione del processo.
-
 \subsection{Utente}
-\begin{lstlisting}[language=C, caption={Pagamento utente}]
-int pagamento(int msg_id, int sem_id, MsgCassa *richiesta, MemoriaCondivisa *mem)
-{
-    // fila per leggere il ticket
+Ciascun processo \texttt{utente} compone casualmente il proprio pasto dal menu condiviso e accede alle stazioni acquisendo i relativi semafori. Se un piatto scelto è esaurito, tenta le alternative disponibili nella stessa categoria; qualora non riesca a ottenere alcuna portata principale, invoca \texttt{fine\_scorte()} per aggiornare le statistiche e sbloccare i compagni di gruppo.
+
+Prima di accedere alla cassa, i componenti di una comitiva si sincronizzano tramite \texttt{check\_componenti\_gruppo()} sul semaforo dedicato \texttt{SEM\_GRUPPI\_START + id\_gruppo}, evitando l'effetto \emph{thundering herd} grazie a risvegli mirati per singolo gruppo. Il pagamento viene quindi gestito da \texttt{pagamento()}, che incapsula i dati nella struttura \texttt{MsgCassa}.
+
+\begin{lstlisting}[language=C, caption={Flusso di scansione ticket e pagamento in \texttt{supportUtente.c}}]
+int pagamento(int msg_id, int sem_id, MsgCassa *richiesta, MemoriaCondivisa *mem) {
     if (richiesta->tipo_ticket == UTENTE_W_TICKET) {
-        if (attendi_in_coda_non_bloccante(sem_id, SEM_LETTORE_TICKET, mem) == 0) {
-            return CHIUSURA_MENSA; 
-        }
-        
-        long long nsecs_lettura = (long long)LETTURA_BADGE * (mem->n_nano_secs / 60); 
+        if (attendi_in_coda_non_bloccante(sem_id, SEM_LETTORE_TICKET, mem) == 0)
+            return CHIUSURA_MENSA;
+        long long nsecs_lettura = (long long)LETTURA_BADGE * (mem->n_nano_secs / 60);
         usleep((unsigned int)(nsecs_lettura / 1000));
-        
         sem_signal(sem_id, SEM_LETTORE_TICKET);
     }
 
-    // fila per pagare
-    if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CASSA, mem) == 0) {
+    if (attendi_in_coda_non_bloccante(sem_id, SEM_STAZ_CASSA, mem) == 0)
         return CHIUSURA_MENSA;
-    }
-
 
     richiesta->mtype = MSGQUEUE_REQUEST_TYPE;
     richiesta->pid_utente = getpid();
     msgqueue_send(msg_id, richiesta, MSGCASSA_DATA_SIZE);
 
-    
-    MsgCassa ricevuta; 
-    if (attendi_messaggio_non_bloccante(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), mem)) 
-    {
-        long long nsecs_pagamento = (long long)PAGAMENTO* (mem->n_nano_secs / 60); 
-        usleep((unsigned int)(nsecs_pagamento / 1000)); 
-
+    MsgCassa ricevuta;
+    if (attendi_messaggio_non_bloccante(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), mem)) {
+        long long nsecs_pagamento = (long long)PAGAMENTO * (mem->n_nano_secs / 60);
+        usleep((unsigned int)(nsecs_pagamento / 1000));
         sem_signal(sem_id, SEM_STAZ_CASSA);
         return EROGAZIONE_AVVENUTA;
-    } 
-    else 
-    {
-        // La mensa ha chiuso prima che il cassiere inviasse lo scontrino
-        while(msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
-        
-        sem_signal(sem_id, SEM_STAZ_CASSA);
-        return CHIUSURA_MENSA;
     }
+
+    while (msgrcv(msg_id, &ricevuta, MSGCASSA_DATA_SIZE, getpid(), IPC_NOWAIT) != -1);
+    sem_signal(sem_id, SEM_STAZ_CASSA);
+    return CHIUSURA_MENSA;
 }
 \end{lstlisting}
-La funzione \texttt{pagamento} implementa il flusso di interazione tra il processo \texttt{Utente} e la postazione della cassa.
-
-Nella sua prima iterazione, la firma di questa funzione presentava evidenti criticità di progettazione: richiedeva ben sette parametri interi consecutivi, violando quello che abbiamo visto nel corso di architetture degli elaboratori. Questo problema, moltiplicato per tutti i processi utente eseguiti ogni giorno della simulazione ci ha portato ad ipotizzare un overhead prestazionale dovuto al superamento del limite dei registri della CPU (obbligando il passaggio di argomenti tramite lo stack), in realtà abbiamo visto che il costo di queste operazioni in memoria è del tutto trascurabile rispetto a quello delle chiamate di sistema per la sincronizzazione (IPC). Abbiamo comunque voluto riscriverlo e la criticità è stata risolta raggruppando i parametri direttamente all'interno della struttura \texttt{MsgCassa* richiesta}, passata per riferimento.
-
-L'algoritmo di pagamento si articola nei seguenti passaggi:
-\begin{enumerate}
-\item \textbf{Gestione del Badge:} Se l'utente dispone del ticket, si mette in coda per il lettore scannerizzandolo tramite l'acquisizione del semaforo \texttt{SEM\_LETTORE\_TICKET}.
-\item \textbf{Coda alla Cassa:} L'utente si inserisce nella fila per il pagamento acquisendo il semaforo \texttt{SEM\_STAZ\_CASSA}.
-\item \textbf{Richiesta al Cassiere:} Viene inviata una richiesta di pagamento completando il messaggio (già inizializzato nella funzione chiamante) con il proprio PID e il tipo di richiesta.
-\item \textbf{Attesa e Pagamento:} Il processo si mette in ascolto sulla coda di messaggi in attesa dello scontrino. Una volta ricevuto, viene simulato il tempo fisico del pagamento tramite \texttt{usleep()} proporzionato al tempo di simulazione.
-\end{enumerate}
-
-Per amministrare questo flusso sono impiegate diverse primitive IPC: le funzioni sui semafori regolano l'accesso fisico alle code, mentre lo scambio di informazioni con il cassiere è demandato alla coda di messaggi\footnote{L'invio avviene tramite \texttt{msgqueue\_send()}, incapsulando i dati nella struttura \texttt{MsgCassa}.}.
-
-Un dettaglio architetturale fondamentale di questa funzione è come reagisce agli eventi globali della simulazione. Tutti i tentativi di accesso alle risorse condivise (sia l'attesa ai semafori\footnote{Tramite la funzione \texttt{attendi\_in\_coda\_non\_bloccante()}.} sia la ricezione dei messaggi\footnote{Tramite \texttt{attendi\_messaggio\_non\_bloccante()}.}) sono implementati in modalità non bloccante usando il \textit{polling} controllato.
-Questa scelta è strettamente necessaria: qualora il processo \texttt{resp\_mensa} dichiarasse la chiusura della struttura, gli utenti in coda devono poter annullare l'attesa. Se avessimo utilizzato primitive bloccanti standard, i processi utente sarebbero rimasti in stallo all'interno delle code, incapaci di recepire il segnale di terminazione.
-Infine, nel caso in cui la mensa chiuda \textit{durante} l'attesa dello scontrino, il ramo di gestione dell'errore prevede un ciclo \texttt{while} combinato con il flag \texttt{IPC\_NOWAIT} per effettuare un \textit{flush} rapido di eventuali messaggi residui in coda, sbloccando definitivamente il processo e rilasciando le risorse.
+Al termine del pagamento, l'utente acquisisce un posto a sedere (\texttt{SEM\_TAVOLI}) e consuma il pasto tramite \texttt{consumazione()}, misurando tramite \texttt{CLOCK\_MONOTONIC} i tempi di attraversamento di ogni stazione per il calcolo delle medie finali.
 
 \subsection{Communication disorder}
+Il modulo esterno \texttt{communication\_disorder} legge gli identificativi IPC da \texttt{/tmp/mensa\_ipc.info} e simula un guasto temporaneo alle casse. Per supportare correttamente anche l'avvio di più istanze sovrapposte senza ripristinare prematuramente il servizio, la variabile condivisa \texttt{casse\_bloccate} è gestita come un \textbf{contatore di riferimenti} protetto da \texttt{SEM\_MUTEX\_SHM}.
 
-\begin{lstlisting}[language=C, caption={Communication disorder}]
-
-int main(int argc, char *argv[])
-{
-    // ... gestione errore nei parametri in input
-
-    int shm_id = atoi(argv[1]);
-    int sem_id = atoi(argv[2]);
-
-    MemoriaCondivisa *mem = (MemoriaCondivisa *)shmat(shm_id, NULL, 0);
-    
-    // ... gestione errore shmat
-
-    printf("\n[DISORDER] INTERRUZIONE SISTEMA DI PAGAMENTO AVVIATA\n");
-
-    // Blocco casse
-    sem_wait(sem_id, SEM_MUTEX_SHM);
-    mem->casse_bloccate = 1;
-    sem_signal(sem_id, SEM_MUTEX_SHM);
-
-    printf("[DISORDER] Casse bloccate per %d secondi virtuali!\n", mem->stop_duration);
-
-    // Aspetto il tempo di STOP_DURATION scalato sui nanosecondi
-    long long durata_ns = (long long)mem->stop_duration * mem->n_nano_secs;
-    struct timespec tempo;
-    tempo.tv_sec = durata_ns / 1000000000LL;
-    tempo.tv_nsec = durata_ns % 1000000000LL;
-    nanosleep(&tempo, NULL);
-
-    // Sblocco casse
-    sem_wait(sem_id, SEM_MUTEX_SHM);
-    mem->casse_bloccate = 0;
-    sem_signal(sem_id, SEM_MUTEX_SHM);
-
-    printf("[DISORDER] Sistema ripristinato! Le casse riprendono a funzionare.\n\n");
-
+\begin{lstlisting}[language=C, caption={Gestione reference-counted del guasto in \texttt{communication\_disorder.c}}]
+sem_wait(info.sem_id, SEM_MUTEX_SHM);
+if (!mem->sim_attiva || !mem->mensa_aperta) {
+    sem_signal(info.sem_id, SEM_MUTEX_SHM);
     shmdt(mem);
-    return EXIT_SUCCESS;
+    return EXIT_FAILURE;
+}
+mem->casse_bloccate++;
+int durata_sec = mem->stop_duration;
+long long scala_ns = mem->n_nano_secs;
+sem_signal(info.sem_id, SEM_MUTEX_SHM);
+
+long long durata_ns = (long long)durata_sec * (scala_ns / 60);
+struct timespec tempo = { (time_t)(durata_ns / 1000000000LL), (long)(durata_ns % 1000000000LL) };
+nanosleep(&tempo, NULL);
+
+if (mem->sim_attiva) {
+    sem_wait(info.sem_id, SEM_MUTEX_SHM);
+    if (mem->sim_attiva && mem->casse_bloccate > 0) mem->casse_bloccate--;
+    sem_signal(info.sem_id, SEM_MUTEX_SHM);
 }
 \end{lstlisting}
-Questo è il codice per simulare un guasto temporaneo al sistema di pagamento, gestito tramite l'esecuzione di un processo indipendente \texttt{communication\_disorder}.
-
-Questo processo ha un'implementazione molto lineare: una volta invocato con gli identificativi IPC, acquisisce il semaforo \texttt{SEM\_MUTEX\_SHM} e modifica il flag globale \texttt{mem->casse\_bloccate = 1} all'interno della memoria condivisa. Successivamente, utilizza la funzione \texttt{nanosleep()} per aspettare la durata del guasto (adeguatamente proporzionata al tempo di simulazione) e, al termine, riporta il flag a \texttt{0}, ripristinando la normale operatività prima di terminare la propria esecuzione.
-
-Un operatore nel ruolo di cassiere esegue il codice subito sotto e non può fare altro che reagire in modo passivo al guasto:
-\begin{lstlisting}[language=C, caption={Gestione del communication disorder nel codice Operatore}]    
-    // ... 
-    while (mem->mensa_aperta)
-    {
-        if (mem->casse_bloccate)
-        {
-            if (!check_guasto)
-            {
-                printf("[CASSIERE %d] GUASTO: Sistema bloccato, impossibile emettere scontrini...\n", getpid());
-                check_guasto = 1;
-            }
-            usleep(50000);
-            continue;
-        }
-        else if (check_guasto)
-        {
-            printf("[CASSIERE %d] RIPRISTINO: Torno operativo!\n", getpid());
-            check_guasto = 0;
-        }
-
-        MsgCassa msg;
-        if (msgrcv(msg_id, &msg, MSGCASSA_DATA_SIZE, MSGQUEUE_REQUEST_TYPE, IPC_NOWAIT) != -1)
-        {
-            // ... gestione pagamento e statistiche 
-        }
-        else
-        {
-            gestisci_pausa(sem_id, mem, mio_ruolo, &counter_pause_fatte);
-        }
-    }
-    // ... 
-\end{lstlisting}
-All'inizio del ciclo principale, il cassiere verifica lo stato della rete. Se \texttt{casse\_bloccate} è vero, il cassiere aspetta e utilizza l'istruzione \texttt{continue} per bypassare la lettura della coda dei messaggi (\texttt{msgrcv}), interrompendo di fatto l'emissione degli scontrini.
-
-Anche in questo caso è stata impiegata una \texttt{usleep()} per trasformare l'attesa in un \textit{polling controllato} a basso impatto sulla CPU. Durante la fase di debug è stata introdotta una variabile di stato locale (\texttt{check\_guasto}) che si assicura  che i messaggi di \vir{Guasto} e di \vir{Ripristino} vengano stampati a schermo una singola volta per ogni guasto, indipendentemente dal numero di iterazioni a vuoto effettuate dal cassiere.
+Lato cassiere (\texttt{gestisci\_cassa}), finché \texttt{mem->casse\_bloccate > 0}, l'operatore sospende l'estrazione delle richieste dalla coda di messaggi attendendo a intervalli di $50\text{ ms}$ e utilizza la variabile locale \texttt{check\_guasto} per notificare a video l'interruzione e il successivo ripristino una sola volta per evento.
 % ==========================================
 \section{Test e Validazione}
 % ==========================================
@@ -416,14 +319,14 @@ Quindi per certificare la corretta terminazione dell'intero albero dei processi 
 
 
 % ==========================================
-\section{Conclusioni e Sviluppi Futuri}
+\section{Conclusioni}
 % ==========================================
 Il progetto ci ha permesso di imparare a modellare con successo un sistema fortemente concorrente, evidenziando le complessità intrinseche della gestione delle risorse condivise in un ambiente multiprocesso. La scelta di utilizzare le primitive IPC System V ha garantito la solidità della comunicazione, ma ha imposto sfide architetturali non banali, specialmente nella fase di terminazione controllata della simulazione.
 
 \subsection*{Difficoltà Riscontrate e Scelte Progettuali}
 La criticità maggiore è emersa nella gestione della chiusura della mensa e nella sincronizzazione degli eventi asincroni (come il \textit{communication disorder}). Inizialmente, l'utilizzo di primitive bloccanti per i semafori e le code di messaggi esponeva il sistema al rischio di \textit{deadlock}: se il processo \texttt{resp\_mensa} decretava la fine della giornata, i processi \texttt{Utente} fermi in attesa su una coda non ricevevano il segnale. 
 
-Per risolvere questa problematica si è optato per un'architettura basata su \textit{polling controllato} non bloccante. Questa scelta si è rivelata un compromesso efficace: combinando il flag \texttt{IPC\_NOWAIT} con sospensioni controllate e bilanciate tramite \texttt{usleep()}, è stato possibile mantenere un'alta reattività agli eventi globali comunque mantenendo basso il carico sulla CPU. 
+Per risolvere questa problematica si è optato per il \textit{polling controllato} non bloccante con \textbf{exponential backoff}. Combinando il flag \texttt{IPC\_NOWAIT} con intervalli di sospensione adattivi (da $1\text{ ms}$ fino a $25\text{ ms}$), è stato possibile garantire reattività immediata agli eventi di chiusura evitando al contempo la saturazione della CPU dovuta al \textit{context switching} nei casi ad alto carico.
 
 Anche la gestione dei resti e delle allocazioni dinamiche ha richiesto particolare attenzione ma abbiamo risolto compilando con \texttt{AddressSanitizer}, che ha garantito l'assenza di \textit{memory leak}. Ovviamente, come richiesto dalla consegna, oltre ad \texttt{AddressSanitizer} abbiamo messo anche tutte le altre flag.
 \end{document}
